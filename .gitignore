@@ -1,0 +1,9 @@
+# IDE config files
+.vscode/
+.idea/
+# Virtual Environments
+venv/
+env/
+# Test Caches
+__pycache__
+.pytest_cache/
