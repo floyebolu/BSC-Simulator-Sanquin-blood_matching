@@ -3,8 +3,8 @@ from typing import List, Union
 import numpy as np
 
 
-def binarray(a: int):
-    b = [int(i) for i in bin(a)[2:]]
+def binarray(a: int, w: int = 8):
+    b = [int(i) for i in f'{a:0{w}b}']
     return np.array(b)
 
 
