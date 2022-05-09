@@ -3,6 +3,30 @@ from typing import List, Union
 import numpy as np
 
 
+DEFAULT_ANTIGEN_ORDER = ('A', 'B', 'D', 'C', 'c', 'E', 'e')
+
+DEFAULT_VECTOR_LENGTH = 2 ** 5
+
+
+class Antigens:
+
+    def __init__(self, antigens:List, antigen_order=None,) -> None:
+        self.antigens = antigens
+        self.antigen_order = DEFAULT_ANTIGEN_ORDER if antigen_order is None else antigen_order
+        self.reference = self._setup_antigen_dict(antigens, self.antigen_order, max(DEFAULT_VECTOR_LENGTH, len(antigens)))
+
+    def _setup_antigen_dict(antigens, antigen_order=DEFAULT_ANTIGEN_ORDER, length=DEFAULT_VECTOR_LENGTH):
+        power = length - 1
+        ant_dict = dict()
+        _antigens = list(antigen_order) + antigens
+        for antigen in _antigens:
+            if antigen in ant_dict:
+                continue
+            ant_dict.update((antigen, 2 ** power))
+            power -= 1
+        return ant_dict
+    
+
 def binarray(a: int, w: int = 8):
     b = [int(i) for i in f'{a:0{w}b}']
     return np.array(b)
