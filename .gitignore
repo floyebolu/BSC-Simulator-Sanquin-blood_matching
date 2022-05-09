@@ -4,6 +4,7 @@
 # Virtual Environments
 venv/
 env/
+env
 # Test Caches
 __pycache__
 .pytest_cache/
