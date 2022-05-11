@@ -47,6 +47,10 @@ def bnot(a: int, m: int = 0):
     return ~a & m
 
 
+def not_compatible(a: int, b: int, m: int = 0):
+    return bnot(a, m) & b
+
+
 def counts_to_cumulative(counts: np.ndarray):
     mask = counts > 0
     non_zero_counts = counts[mask]
