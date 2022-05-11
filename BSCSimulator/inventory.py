@@ -1,5 +1,6 @@
-import pandas as pd
 import numpy as np
+import pandas as pd
+from numpy.typing import ArrayLike
 
 
 DEFAULT_SHELF_LIFE = 45
@@ -9,7 +10,24 @@ class Inventory:
 
     def __init__(self, shelf_life=DEFAULT_SHELF_LIFE) -> None:
         self.shelf_life = shelf_life
-        self.store = np.ndarray(shape=(0,3),dtype=int) # Columns: ID, antigen vector, date bled
+        # Columns: ID, antigen vector, date bled
+        self.store = np.ndarray(shape=(0, 3), dtype=int)
+        self.expired = np.ndarray(shape=(0, 3), dtype=int)
         self._start_date = 0
+        self.current_date = self._start_date
 
-    def add_to_store()
+    def add_to_store(self, units: ArrayLike):
+        _units = np.atleast_2d(units)
+        self.store = np.vstack((self.store, units))
+
+    def units_younger_than(self, age: int):
+        i = self.store[:, 2] > self.current_date - age
+        return self.store[i, :]
+
+    def units_older_than(self, age: int):
+        i = self.store[:, 2] < self.current_date - age
+        return self.store[i, :]
+
+    def remove_expired_units(self):
+        self.expired = np.vstack((self.expired, self.units_older_than(self.shelf_life)))
+        self.store = self.units_younger_than(self.shelf_life + 1)
