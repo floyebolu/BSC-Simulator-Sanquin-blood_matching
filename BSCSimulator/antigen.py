@@ -17,7 +17,7 @@ class Antigens:
         self.antigen_index = list(self.reference.keys())
 
     def _setup_antigen_dict(antigens, antigen_order=DEFAULT_ANTIGEN_ORDER, length=DEFAULT_VECTOR_LENGTH):
-        power = length - 1
+        power = int(length - 1)
         ant_dict = dict()
         _antigens = list(antigen_order) + antigens
         for antigen in _antigens:
@@ -26,6 +26,13 @@ class Antigens:
             ant_dict.update((antigen, 2 ** power))
             power -= 1
         return ant_dict
+
+    def convert_to_int(self, antigens: List[str]):
+        num = 0
+        for antigen in antigens:
+            a = antigen.strip('+')
+            num += self.reference.get(a, 0)
+        return
     
 
 def binarray(a: int, w: int = 8):
