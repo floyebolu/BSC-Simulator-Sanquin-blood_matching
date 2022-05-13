@@ -10,10 +10,12 @@ DEFAULT_VECTOR_LENGTH = 2 ** 5
 
 class Antigens:
 
-    def __init__(self, antigens:List, antigen_order=None,) -> None:
+    def __init__(self, antigens: List, antigen_order=None) -> None:
         self.antigens = antigens
         self.antigen_order = DEFAULT_ANTIGEN_ORDER if antigen_order is None else antigen_order
-        self.reference = self._setup_antigen_dict(antigens, self.antigen_order, max(DEFAULT_VECTOR_LENGTH, len(antigens)))
+        self.vector_length = max(DEFAULT_VECTOR_LENGTH, len(antigens))
+        self.mask = 2 ** self.vector_length - 1
+        self.reference = self._setup_antigen_dict(antigens, self.antigen_order, self.vector_length)
         self.antigen_index = list(self.reference.keys())
 
     def _setup_antigen_dict(antigens, antigen_order=DEFAULT_ANTIGEN_ORDER, length=DEFAULT_VECTOR_LENGTH):
