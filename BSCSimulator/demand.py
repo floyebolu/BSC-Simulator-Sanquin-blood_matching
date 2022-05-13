@@ -12,11 +12,16 @@ class Demand:
         self.current_date = 0
         self._request_id_ticker = 0
 
-    def demand(self) -> np.ndarray:
-        choices = self.data.iloc[:,0]
-        probabilities = self.data.iloc[:,1]
+    def _demand(self) -> np.ndarray:
+        choices = self.data.iloc[:, 0]
+        probabilities = self.data.iloc[:, 1]
         result = np.random.choice(choices, p=probabilities)
         return np.array(result)
+
+    def demand(self, num_requests=1):
+        result = ((self._request_id_ticker + i, self._demand(), self.current_date) for i in range(num_requests))
+        self._request_id_ticker += num_requests
+        return tuple(result)
 
 
 if __name__ == '__main__':

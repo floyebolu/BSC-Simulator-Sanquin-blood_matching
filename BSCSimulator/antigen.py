@@ -29,13 +29,22 @@ class Antigens:
             power -= 1
         return ant_dict
 
-    def convert_to_int(self, antigens: List[str]):
-        num = 0
-        for antigen in antigens:
-            a = antigen.strip('+')
-            num += self.reference.get(a, 0)
-        return
-    
+    def convert_to_int(self, antigens: List[str], base: str = 'neg') -> int:
+        if base == 'neg':
+            num = 0
+            for antigen in antigens:
+                a = antigen.strip('+')
+                num += self.reference.get(a, 0)
+            return num
+        elif base == 'pos':
+            num = 2 ** self.vector_length - 1
+            for antigen in antigens:
+                a = antigen.strip('-')
+                num -= self.reference.get(a, 0)
+            return num
+        else:
+            raise ValueError(f'Parameter base must be "neg" or "pos" only, got "{base}" instead.')
+
 
 def binarray(a: int, w: int = 8):
     b = [int(i) for i in f'{a:0{w}b}']
