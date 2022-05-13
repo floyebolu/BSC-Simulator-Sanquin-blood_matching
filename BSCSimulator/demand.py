@@ -9,6 +9,8 @@ class Demand:
     def __init__(self, antigens=None, data=None):
         self.antigens = antigens
         self.data = data
+        self.current_date = 0
+        self._request_id_ticker = 0
 
     def demand(self) -> np.ndarray:
         choices = self.data.iloc[:,0]
