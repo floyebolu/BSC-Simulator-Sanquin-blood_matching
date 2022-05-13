@@ -11,8 +11,8 @@ class Inventory:
     def __init__(self, shelf_life=DEFAULT_SHELF_LIFE) -> None:
         self.shelf_life = shelf_life
         # Columns: ID, antigen vector, date bled
-        self.store = np.ndarray(shape=(0, 3), dtype=int)
-        self.expired = np.ndarray(shape=(0, 3), dtype=int)
+        self.store = np.empty(shape=(0, 3), dtype=int)
+        self.expired = np.empty(shape=(0, 3), dtype=int)
         self._start_date = 0
         self.current_date = self._start_date
 
