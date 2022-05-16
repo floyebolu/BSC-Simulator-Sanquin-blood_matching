@@ -10,7 +10,7 @@ RANDOM_SEED = 20220228
 np.random.seed(RANDOM_SEED)
 
 
-def main():
+def demand_setup_script():
     blood_requests_grouped = os.path.realpath('data/blood_requests_grouped.csv')
     brg_df = pd.read_csv(blood_requests_grouped)
     brg_s = brg_df.iloc[:, 0].apply(lambda x: x.split(";"))
@@ -24,6 +24,10 @@ def main():
     demand = Demand(data=brg_df)
     for _ in range(5):
         print(demand.demand())
+
+def main():
+
+    pass
 
 
 if __name__ == "__main__":
