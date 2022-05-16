@@ -19,7 +19,7 @@ class Supply:
         return np.array(result)
 
     def supply(self, num_units=1):
-        result = ((self._unit_id_ticker + i, self._supply(), self.current_date) for i in range(num_units))
+        result = ((self._unit_id_ticker + i, self.antigens.convert_to_int(self._supply(), base='neg'), self.current_date) for i in range(num_units))
         result = tuple(result)
         self._unit_id_ticker += num_units
         return result
