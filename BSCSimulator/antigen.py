@@ -25,7 +25,7 @@ class Antigens:
         for antigen in _antigens:
             if antigen in ant_dict:
                 continue
-            ant_dict.update((antigen, 2 ** power))
+            ant_dict.update({antigen: 2 ** power})
             power -= 1
         return ant_dict
 
