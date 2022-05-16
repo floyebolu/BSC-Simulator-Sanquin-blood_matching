@@ -3,7 +3,7 @@ from typing import List, Union
 import numpy as np
 
 
-DEFAULT_ANTIGEN_ORDER = ('A', 'B', 'D', 'C', 'c', 'E', 'e')
+DEFAULT_ANTIGEN_ORDER = ('A', 'B', 'D', 'C', 'c', 'E', 'e', 'K', 'k', 'Fya', 'Fyb')
 
 DEFAULT_VECTOR_LENGTH = 2 ** 5
 
