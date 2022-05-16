@@ -44,8 +44,42 @@ def demand_setup_script():
 
 
 def main():
+    data, antigen_list = demand_setup_script()
+    antigens = Antigens(antigen_list)
+    demand = Demand(antigens, data)
+    supply = Supply(antigens, data)
+    matching = MatchingArea(antigens=antigens)
+    inventory = Inventory()
 
-    pass
+    tick = [demand, supply, matching, inventory]
+
+    warm_up_period = 15
+    demand_period = 10
+    cool_down_period = 15
+    total_horizon = warm_up_period + demand_period + cool_down_period
+
+    num_donors_per_day = 5
+    num_requests_per_day = 1
+
+    for d in range(total_horizon):
+        day = d + 1
+        for tock in tick:
+            tock.current_date += 1
+        print(f"Today's date: Day {day:02d}.")
+        inventory.remove_expired_units()
+        donated_units = supply.supply(num_donors_per_day)
+        inventory.add_to_store(donated_units)
+        if warm_up_period < day <= (warm_up_period + demand_period):
+            print(f'Entering Matching Area.')
+            new_requests = demand.demand(num_requests_per_day)
+            matching.receive_new_requests(new_requests)
+            matching.get_inventory(inventory)
+            todays_match = matching.default_matching()
+            print(f'Todays matches are:\n{todays_match}.')
+            matching.update_matches()
+            matching.push_update_to_inventory(inventory)
+            matching.remove_matched_requests()
+        print('\n\n\n')
 
 
 if __name__ == "__main__":
