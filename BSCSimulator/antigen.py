@@ -18,7 +18,7 @@ class Antigens:
         self.reference = self._setup_antigen_dict(antigens, self.antigen_order, self.vector_length)
         self.antigen_index = list(self.reference.keys())
 
-    def _setup_antigen_dict(antigens, antigen_order=DEFAULT_ANTIGEN_ORDER, length=DEFAULT_VECTOR_LENGTH):
+    def _setup_antigen_dict(self, antigens, antigen_order=DEFAULT_ANTIGEN_ORDER, length=DEFAULT_VECTOR_LENGTH):
         power = int(length - 1)
         ant_dict = dict()
         _antigens = list(antigen_order) + antigens
