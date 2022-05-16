@@ -25,6 +25,7 @@ class MatchingArea:
         self.copy_of_inventory = store
 
     def receive_new_requests(self, demand):
+        demand = np.atleast_2d(demand)
         if demand.shape[1] < self.pending_requests.shape[1]:
             padding_shape = (demand.shape[0], self.pending_requests.shape[1] - demand.shape[1])
             padding = np.zeros(padding_shape, dtype=int)
@@ -34,7 +35,7 @@ class MatchingArea:
     def default_matching(self):
         matches = []
         for i, request in enumerate(self.pending_requests):
-            antigen_compatibility = bnot(request[1], self.antigens.mask) & self.copy_of_inventory[1]
+            antigen_compatibility = bnot(request[1], self.antigens.mask) & self.copy_of_inventory[:, 1]
             compatibility = antigen_compatibility < 2 ** (self.antigens.vector_length - 3)  # Minus 3 for ABD antigens
             if not compatibility.any():
                 continue
@@ -49,6 +50,6 @@ class MatchingArea:
         return self.matches
 
     def push_update_to_inventory(self, inventory):
-        matched_units = [self.copy_of_inventory[self.copy_of_inventory[0] == id].flatten()
+        matched_units = [self.copy_of_inventory[self.copy_of_inventory[:, 0] == id].flatten()
                          for id in self._todays_matches[:, 1]]
         inventory.remove_from_store(matched_units)

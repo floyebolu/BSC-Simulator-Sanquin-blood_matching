@@ -18,7 +18,7 @@ class Inventory:
 
     def add_to_store(self, units: ArrayLike):
         _units = np.atleast_2d(units)
-        self.store = np.vstack((self.store, units))
+        self.store = np.vstack((self.store, _units))
 
     def remove_from_store(self, units: ArrayLike):
         units = np.atleast_2d(units)
@@ -37,6 +37,8 @@ class Inventory:
         return self.store[i, :]
 
     def remove_expired_units(self):
-        self.expired = np.vstack(
-            (self.expired, self.units_older_than(self.shelf_life)))
+        expired = self.units_older_than(self.shelf_life)
+        if expired.size == 0:
+            return
+        self.expired = np.vstack((self.expired, expired))
         self.store = self.units_younger_than(self.shelf_life + 1)
