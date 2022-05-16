@@ -21,9 +21,6 @@ def demand_setup_script():
     brg_df = pd.concat([brg_df, temp], axis=1)
     brg_df = brg_df[['full_req_sorted', 'f_2018', 'f_2019', '2018 - 2019', '2019 - 2020']]
 
-    demand = Demand(data=brg_df)
-    for _ in range(5):
-        print(demand.demand())
 
 def main():
 
