@@ -9,7 +9,7 @@ class MatchingArea:
 
     def __init__(self, algo=None, antigens: Antigens = None) -> None:
         self.current_date = 0
-        self.matches = np.empty((0, 3), dtype=int)  # ID demand, supply, date
+        self.matches = np.empty((0, 5), dtype=int)  # ID demand, supply, date, type demand, supply
         self.pending_requests = np.empty(shape=(0, 4), dtype=int)  # 4th column = matched or not
         self.copy_of_inventory = None
         self.matching_algo = None
@@ -41,7 +41,7 @@ class MatchingArea:
                 continue
             self.pending_requests[i, 3] = 1
             matched_unit = self.copy_of_inventory[compatibility][0]
-            matches.append([request[0], matched_unit[0], self.current_date])
+            matches.append([request[0], matched_unit[0], self.current_date, request[1], matched_unit[1]])
         self._todays_matches = np.array(matches)
         return matches
 
