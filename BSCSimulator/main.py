@@ -76,10 +76,13 @@ def main():
             matching.get_inventory(inventory)
             todays_match = matching.default_matching()
             print(f'Todays matches are:\n{todays_match}.')
+            for m in todays_match:
+                # print(antigens.convert_to_binarray(m[3:]))
+                print(antigens.convert_to_symbols(m[3:]))
             matching.update_matches()
             matching.push_update_to_inventory(inventory)
             matching.remove_matched_requests()
-        print('\n\n\n')
+        print('\n')
 
 
 if __name__ == "__main__":

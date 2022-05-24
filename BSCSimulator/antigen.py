@@ -45,6 +45,40 @@ class Antigens:
         else:
             raise ValueError(f'Parameter base must be "neg" or "pos" only, got "{base}" instead.')
 
+    def convert_to_binarray(self, a):
+        if isinstance(a, int):
+            return binarray(a, self.vector_length)
+        else:
+            return np.array([binarray(i, self.vector_length) for i in a])
+
+    def convert_to_symbols(self, a, abo=True):
+        array = np.atleast_2d(self.convert_to_binarray(a))
+        array = (array == 1)[:, :len(self.antigen_index)]
+        antigen_index = np.array([sym + '+' for sym in self.antigen_index])
+        symbols = [list(antigen_index[row]) for row in array]
+        if not abo:
+            return symbols
+        for person in symbols:
+            abod = ''
+            a_or_b = False
+            if 'A+' in person :
+                person.remove('A+')
+                abod += 'A'
+                a_or_b = True
+            if 'B+' in person:
+                person.remove('B+')
+                abod += 'B'
+                a_or_b = True
+            if not a_or_b:
+                abod += 'O'
+            if 'D+' in person:
+                abod += '+'
+                person.remove('D+')
+            else:
+                abod += '-'
+            person.insert(0, abod)
+        return symbols
+
 
 def binarray(a: int, w: int = 8):
     b = [int(i) for i in f'{a:0{w}b}']
