@@ -115,3 +115,11 @@ def get_set_bits_indexes(a: np.ndarray, cum_counts: Union[List[int], np.ndarray]
     unpartitioned_antigens = antigens[a]
     partitioned_antigens = np.split(unpartitioned_antigens, cum_counts)
     return partitioned_antigens
+
+
+if __name__ == "__main__":
+    people_phen = [np.random.randint(0, 2 ** 7) for _ in range(5)]
+    people_counts = np.array([count_set_bits(i) for i in people_phen])
+    people_cum_counts = counts_to_cumulative(people_counts)
+    people_bin_arrs = np.array([binarray(i, 7) for i in people_phen])
+    people_bit_indices = get_set_bits_indexes(people_bin_arrs, people_cum_counts)
