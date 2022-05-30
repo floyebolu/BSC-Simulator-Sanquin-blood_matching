@@ -50,6 +50,7 @@ def main():
     supply = Supply(antigens, data)
     matching = MatchingArea(antigens=antigens)
     inventory = Inventory(35)
+    stochastic = False  # Change to True if stochastic donors/patients required
 
     tick = [demand, supply, matching, inventory]
 
@@ -67,11 +68,13 @@ def main():
             tock.current_date += 1
         print(f"Today's date: Day {day:02d}.")
         inventory.remove_expired_units()
-        donated_units = supply.supply(num_donors_per_day)
+        num_donors = np.random.poisson(num_donors_per_day) if stochastic else num_donors_per_day
+        donated_units = supply.supply(num_donors)
         inventory.add_to_store(donated_units)
         if warm_up_period < day <= (warm_up_period + demand_period):
             print(f'Entering Matching Area.')
-            new_requests = demand.demand(num_requests_per_day)
+            num_requests = np.random.poisson(num_requests_per_day) if stochastic else num_requests_per_day
+            new_requests = demand.demand(num_requests)
             matching.receive_new_requests(new_requests)
             matching.get_inventory(inventory)
             todays_match = matching.default_matching()
