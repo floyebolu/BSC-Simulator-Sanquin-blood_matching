@@ -49,17 +49,17 @@ def main():
     demand = Demand(antigens, data)
     supply = Supply(antigens, data)
     matching = MatchingArea(antigens=antigens)
-    inventory = Inventory()
+    inventory = Inventory(35)
 
     tick = [demand, supply, matching, inventory]
 
     warm_up_period = 15
-    demand_period = 10
+    demand_period = 30
     cool_down_period = 15
     total_horizon = warm_up_period + demand_period + cool_down_period
 
     num_donors_per_day = 5
-    num_requests_per_day = 1
+    num_requests_per_day = 2
 
     for d in range(total_horizon):
         day = d + 1
@@ -83,6 +83,12 @@ def main():
             matching.push_update_to_inventory(inventory)
             matching.remove_matched_requests()
         print('\n')
+    
+    # Uncomment next line to print the number of matches completed
+    # print(f'Number of successful matches was {len(matching.matches)}')
+    
+    # Uncomment next line to print the list of expired blood units.
+    # print('Expired units\n', inventory.expired)
 
 
 if __name__ == "__main__":
