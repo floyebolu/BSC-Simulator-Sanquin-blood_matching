@@ -18,6 +18,8 @@ class Inventory:
 
     def add_to_store(self, units: ArrayLike):
         _units = np.atleast_2d(units)
+        if _units.size <= 0:
+            return
         self.store = np.vstack((self.store, _units))
 
     def remove_from_store(self, units: ArrayLike):
