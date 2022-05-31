@@ -13,7 +13,8 @@ class Antigens:
     def __init__(self, antigens: List, antigen_order=None) -> None:
         self.antigens = antigens
         self.antigen_order = DEFAULT_ANTIGEN_ORDER if antigen_order is None else antigen_order
-        self.vector_length = max(DEFAULT_VECTOR_LENGTH, len(antigens))
+        self.vector_length = len(antigens)
+        assert set(self.antigen_order).issubset(set(self.antigens))
         self.mask = 2 ** self.vector_length - 1
         self.reference = self._setup_antigen_dict(antigens, self.antigen_order, self.vector_length)
         self.antigen_index = list(self.reference.keys())
