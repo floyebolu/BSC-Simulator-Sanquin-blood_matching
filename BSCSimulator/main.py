@@ -12,6 +12,10 @@ RANDOM_SEED = 20220228
 np.random.seed(RANDOM_SEED)
 
 
+def main():
+    simple_simulation()
+
+
 def demand_setup_script():
     blood_requests_grouped = os.path.realpath('data/blood_requests_grouped.csv')
     brg_df = pd.read_csv(blood_requests_grouped)
@@ -30,7 +34,7 @@ def demand_setup_script():
             y.append('B-')
             y += [_x for _x in x if _x != 'O']
         else:
-            y += [_x + '+' if _x == 'A' or _x =='B' else _x for _x in x]
+            y += [_x + '+' if _x == 'A' or _x == 'B' else _x for _x in x]
         return y
 
     brg_s = brg_df.iloc[:, 0].apply(split_AB)
@@ -43,24 +47,18 @@ def demand_setup_script():
     return brg_df, antigens
 
 
-def main():
+def simple_simulation(warm_up_period=50, demand_period=125, cool_down_period=25, num_donors_per_day=5,
+                      num_requests_per_day=2, stochastic=False):
     data, antigen_list = demand_setup_script()
     antigens = Antigens(antigen_list)
     demand = Demand(antigens, data)
     supply = Supply(antigens, data)
     matching = MatchingArea(antigens=antigens)
     inventory = Inventory(35)
-    stochastic = False  # Change to True if stochastic donors/patients required
 
     tick = [demand, supply, matching, inventory]
 
-    warm_up_period = 15
-    demand_period = 30
-    cool_down_period = 15
     total_horizon = warm_up_period + demand_period + cool_down_period
-
-    num_donors_per_day = 5
-    num_requests_per_day = 2
 
     for d in range(total_horizon):
         day = d + 1
@@ -86,12 +84,13 @@ def main():
             matching.push_update_to_inventory(inventory)
             matching.remove_matched_requests()
         print('\n')
-    
+
     # Uncomment next line to print the number of matches completed
     # print(f'Number of successful matches was {len(matching.matches)}')
-    
+
     # Uncomment next line to print the list of expired blood units.
     # print('Expired units\n', inventory.expired)
+    return matching, inventory, antigens
 
 
 if __name__ == "__main__":
