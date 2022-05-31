@@ -3,37 +3,82 @@ from typing import List, Union
 import numpy as np
 
 
-DEFAULT_ANTIGEN_ORDER = ('A', 'B', 'D', 'C', 'c', 'E', 'e')
+DEFAULT_ANTIGEN_ORDER = ('A', 'B', 'D', 'C', 'c', 'E', 'e', 'K', 'k', 'Fya', 'Fyb')
 
 DEFAULT_VECTOR_LENGTH = 2 ** 5
 
 
 class Antigens:
 
-    def __init__(self, antigens:List, antigen_order=None,) -> None:
+    def __init__(self, antigens: List, antigen_order=None) -> None:
         self.antigens = antigens
         self.antigen_order = DEFAULT_ANTIGEN_ORDER if antigen_order is None else antigen_order
-        self.reference = self._setup_antigen_dict(antigens, self.antigen_order, max(DEFAULT_VECTOR_LENGTH, len(antigens)))
+        self.vector_length = max(DEFAULT_VECTOR_LENGTH, len(antigens))
+        self.mask = 2 ** self.vector_length - 1
+        self.reference = self._setup_antigen_dict(antigens, self.antigen_order, self.vector_length)
         self.antigen_index = list(self.reference.keys())
 
-    def _setup_antigen_dict(antigens, antigen_order=DEFAULT_ANTIGEN_ORDER, length=DEFAULT_VECTOR_LENGTH):
+    def _setup_antigen_dict(self, antigens, antigen_order=DEFAULT_ANTIGEN_ORDER, length=DEFAULT_VECTOR_LENGTH):
         power = int(length - 1)
         ant_dict = dict()
         _antigens = list(antigen_order) + antigens
         for antigen in _antigens:
             if antigen in ant_dict:
                 continue
-            ant_dict.update((antigen, 2 ** power))
+            ant_dict.update({antigen: 2 ** power})
             power -= 1
         return ant_dict
 
-    def convert_to_int(self, antigens: List[str]):
-        num = 0
-        for antigen in antigens:
-            a = antigen.strip('+')
-            num += self.reference.get(a, 0)
-        return
-    
+    def convert_to_int(self, antigens: List[str], base: str = 'neg') -> int:
+        if base == 'neg':
+            num = 0
+            for antigen in antigens:
+                a = antigen.strip('+')
+                num += self.reference.get(a, 0)
+            return num
+        elif base == 'pos':
+            num = 2 ** self.vector_length - 1
+            for antigen in antigens:
+                a = antigen.strip('-')
+                num -= self.reference.get(a, 0)
+            return num
+        else:
+            raise ValueError(f'Parameter base must be "neg" or "pos" only, got "{base}" instead.')
+
+    def convert_to_binarray(self, a):
+        if isinstance(a, int):
+            return binarray(a, self.vector_length)
+        else:
+            return np.array([binarray(i, self.vector_length) for i in a])
+
+    def convert_to_symbols(self, a, abo=True):
+        array = np.atleast_2d(self.convert_to_binarray(a))
+        array = (array == 1)[:, :len(self.antigen_index)]
+        antigen_index = np.array([sym + '+' for sym in self.antigen_index])
+        symbols = [list(antigen_index[row]) for row in array]
+        if not abo:
+            return symbols
+        for person in symbols:
+            abod = ''
+            a_or_b = False
+            if 'A+' in person :
+                person.remove('A+')
+                abod += 'A'
+                a_or_b = True
+            if 'B+' in person:
+                person.remove('B+')
+                abod += 'B'
+                a_or_b = True
+            if not a_or_b:
+                abod += 'O'
+            if 'D+' in person:
+                abod += '+'
+                person.remove('D+')
+            else:
+                abod += '-'
+            person.insert(0, abod)
+        return symbols
+
 
 def binarray(a: int, w: int = 8):
     b = [int(i) for i in f'{a:0{w}b}']
@@ -70,3 +115,11 @@ def get_set_bits_indexes(a: np.ndarray, cum_counts: Union[List[int], np.ndarray]
     unpartitioned_antigens = antigens[a]
     partitioned_antigens = np.split(unpartitioned_antigens, cum_counts)
     return partitioned_antigens
+
+
+if __name__ == "__main__":
+    people_phen = [np.random.randint(0, 2 ** 7) for _ in range(5)]
+    people_counts = np.array([count_set_bits(i) for i in people_phen])
+    people_cum_counts = counts_to_cumulative(people_counts)
+    people_bin_arrs = np.array([binarray(i, 7) for i in people_phen])
+    people_bit_indices = get_set_bits_indexes(people_bin_arrs, people_cum_counts)
