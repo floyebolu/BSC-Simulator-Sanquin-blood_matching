@@ -20,8 +20,9 @@ class Demand:
 
     def demand(self, num_requests=1):
         result = ((self._request_id_ticker + i, self.antigens.convert_to_int(self._demand(), base='pos'), self.current_date) for i in range(num_requests))
+        result = tuple(result)
         self._request_id_ticker += num_requests
-        return tuple(result)
+        return result
 
 
 if __name__ == '__main__':

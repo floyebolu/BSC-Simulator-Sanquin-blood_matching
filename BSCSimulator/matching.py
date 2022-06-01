@@ -36,13 +36,18 @@ class MatchingArea:
 
     def default_matching(self):
         matches = []
+        free_inventory = np.full(len(self.copy_of_inventory), True)
+        inv_index = np.arange(len(free_inventory))
         for i, request in enumerate(self.pending_requests):
             antigen_compatibility = bnot(request[1], self.antigens.mask) & self.copy_of_inventory[:, 1]
             compatibility = antigen_compatibility < 2 ** (self.antigens.vector_length - 3)  # Minus 3 for ABD antigens
-            if not compatibility.any():
+            avail_and_compat = compatibility & free_inventory
+            if not avail_and_compat.any():
                 continue
             self.pending_requests[i, 3] = 1
-            matched_unit = self.copy_of_inventory[compatibility][0]
+            ind = inv_index[avail_and_compat][0]
+            matched_unit = self.copy_of_inventory[avail_and_compat][0]
+            free_inventory[ind] = False
             matches.append([request[0], matched_unit[0], self.current_date, request[1], matched_unit[1]])
         self._todays_matches = np.array(matches)
         return matches
