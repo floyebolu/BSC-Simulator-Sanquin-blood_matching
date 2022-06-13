@@ -9,7 +9,6 @@ from .inventory import Inventory
 
 
 RANDOM_SEED = 20220228
-np.random.seed(RANDOM_SEED)
 
 
 def main():
@@ -49,6 +48,8 @@ def demand_setup_script():
 
 def simple_simulation(warm_up_period=50, demand_period=125, cool_down_period=25, num_donors_per_day=5,
                       num_requests_per_day=2, stochastic=False):
+    np.random.seed(RANDOM_SEED)
+
     data, antigen_list = demand_setup_script()
     antigens = Antigens(antigen_list)
     demand = Demand(antigens, data)
@@ -104,8 +105,7 @@ def simulator_simple():
     inventory = Inventory(35)
 
     tick = [demand, supply, matching, inventory]
-    np.random.seed(RANDOM_SEED)
-    rng = np.random
+    rng = np.random.default_rng(RANDOM_SEED)
     sim = Simulation(None, antigens, demand, supply, matching, inventory, 50, 200, 25, tick, rng)
     sim.simulate()
     return sim
