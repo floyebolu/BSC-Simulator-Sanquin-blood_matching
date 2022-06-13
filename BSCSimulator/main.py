@@ -93,5 +93,24 @@ def simple_simulation(warm_up_period=50, demand_period=125, cool_down_period=25,
     return matching, inventory, antigens
 
 
+def simulator_simple():
+    from .simulator import Simulation
+
+    data, antigen_list = demand_setup_script()
+    antigens = Antigens(antigen_list)
+    demand = Demand(antigens, data)
+    supply = Supply(antigens, data)
+    matching = MatchingArea(antigens=antigens)
+    inventory = Inventory(35)
+
+    tick = [demand, supply, matching, inventory]
+    np.random.seed(RANDOM_SEED)
+    rng = np.random
+    sim = Simulation(None, antigens, demand, supply, matching, inventory, 50, 200, 25, tick, rng)
+    sim.simulate()
+    return sim
+
+
+
 if __name__ == "__main__":
     main()
