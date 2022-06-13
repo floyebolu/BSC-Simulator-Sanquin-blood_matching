@@ -9,8 +9,10 @@ class SimulationManager:
 
 class Simulation:
 
-    def __init__(self, manager, antigens, demand, supply, matching, inventory, warm_up, horizon, cool_down, clocks, rng) -> None:
-        self.clocks = clocks
+    def __init__(
+            self, manager, antigens, demand, supply, matching, inventory, warm_up, horizon, cool_down, clocks=None,
+            rng=None) -> None:
+        self.clocks = clocks if clocks is not None else [demand, supply, matching, inventory]
         self.warm_up = warm_up
         self.horizon = horizon
         self.cool_down = cool_down
@@ -35,12 +37,12 @@ class Simulation:
                 new_requests = self.demand.demand(num_requests)
                 self.matching.receive_new_requests(new_requests)
                 self.matching.get_inventory(self.inventory)
-                todays_match = self.matching.default_matching()
+                self.matching.default_matching()
                 self.matching.update_matches()
                 self.matching.push_update_to_inventory(self.inventory)
                 self.matching.remove_matched_requests()
 
     def tick(self):
         self.time += 1
-        for tick in self.clocks:
-            tick.current_date += 1
+        for clock in self.clocks:
+            clock.tick()

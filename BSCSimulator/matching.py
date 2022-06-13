@@ -16,6 +16,9 @@ class MatchingArea:
         self.antigens = antigens
         self._todays_matches = None
 
+    def tick(self):
+        self.current_date += 1
+
     def remove_matched_requests(self):
         i = self.pending_requests[:, 3] == 0
         self.pending_requests = self.pending_requests[i]

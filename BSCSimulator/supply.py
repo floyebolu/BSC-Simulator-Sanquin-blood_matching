@@ -12,6 +12,9 @@ class Supply:
         self.current_date = 0
         self._unit_id_ticker = 0
 
+    def tick(self):
+        self.current_date += 1
+
     def _supply(self) -> np.ndarray:
         choices = self.data.iloc[:, 0]
         probabilities = self.data.iloc[:, 1]

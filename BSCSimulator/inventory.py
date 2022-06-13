@@ -16,6 +16,9 @@ class Inventory:
         self._start_date = 0
         self.current_date = self._start_date
 
+    def tick(self):
+        self.current_date += 1
+
     def add_to_store(self, units: ArrayLike):
         _units = np.atleast_2d(units)
         if _units.size <= 0:
