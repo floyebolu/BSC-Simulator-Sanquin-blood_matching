@@ -15,14 +15,16 @@ class Supply:
     def tick(self):
         self.current_date += 1
 
-    def _supply(self) -> np.ndarray:
+    def _supply(self, rng=None) -> np.ndarray:
         choices = self.data.iloc[:, 0]
         probabilities = self.data.iloc[:, 1]
-        result = np.random.choice(choices, p=probabilities)
+        rng = np.random if rng is None else rng
+        result = rng.choice(choices, p=probabilities)
         return np.array(result)
 
-    def supply(self, num_units=1):
-        result = ((self._unit_id_ticker + i, self.antigens.convert_to_int(self._supply(), base='neg'), self.current_date) for i in range(num_units))
+    def supply(self, num_units=1, rng=None):
+        result = ((self._unit_id_ticker + i, self.antigens.convert_to_int(self._supply(rng),
+                  base='neg'), self.current_date) for i in range(num_units))
         result = tuple(result)
         self._unit_id_ticker += num_units
         return result

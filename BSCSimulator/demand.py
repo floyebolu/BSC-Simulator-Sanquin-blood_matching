@@ -15,14 +15,16 @@ class Demand:
     def tick(self):
         self.current_date += 1
 
-    def _demand(self) -> np.ndarray:
+    def _demand(self, rng=None) -> np.ndarray:
         choices = self.data.iloc[:, 0]
         probabilities = self.data.iloc[:, 1]
-        result = np.random.choice(choices, p=probabilities)
+        rng = np.random if rng is None else rng
+        result = rng.choice(choices, p=probabilities)
         return np.array(result)
 
-    def demand(self, num_requests=1):
-        result = ((self._request_id_ticker + i, self.antigens.convert_to_int(self._demand(), base='pos'), self.current_date) for i in range(num_requests))
+    def demand(self, num_requests=1, rng=None):
+        result = ((self._request_id_ticker + i, self.antigens.convert_to_int(self._demand(rng),
+                  base='pos'), self.current_date) for i in range(num_requests))
         result = tuple(result)
         self._request_id_ticker += num_requests
         return result

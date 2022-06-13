@@ -30,11 +30,11 @@ class Simulation:
             self.tick()
             self.inventory.remove_expired_units()
             num_donors = self.rng.poisson(5)
-            donated_units = self.supply.supply(num_donors)
+            donated_units = self.supply.supply(num_donors, self.rng)
             self.inventory.add_to_store(donated_units)
             if self.warm_up < self.time <= (self.horizon - self.cool_down):
                 num_requests = self.rng.poisson(2)
-                new_requests = self.demand.demand(num_requests)
+                new_requests = self.demand.demand(num_requests, self.rng)
                 self.matching.receive_new_requests(new_requests)
                 self.matching.get_inventory(self.inventory)
                 self.matching.default_matching()
