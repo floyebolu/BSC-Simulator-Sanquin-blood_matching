@@ -37,6 +37,19 @@ def sum_of_substitutions(supply, demand, weights=None):
     return substitutions
 
 
+def immunogenicity(supply, demand, risk):
+    assert len(demand.shape) == 2
+    risk_norm = risk.sum()
+    supply = np.atleast_2d(supply)
+    num_supply = supply.shape[0]
+    demand_3d = np.dstack([demand] * num_supply)
+    demand_rotated = np.swapaxes(demand_3d, 1, 2)
+    immun_raw = demand_rotated < supply
+    immun_raw = immun_raw * risk
+    immunogenicity = np.sum(immun_raw, axis=2) / risk_norm
+    return immunogenicity
+
+
 if __name__ == "__main__":
     np.random.seed(20220228)
     extreme_phens = np.array([[1, 1, 1, 1], [0, 0, 0, 0]])
@@ -63,3 +76,6 @@ if __name__ == "__main__":
 
     S = sum_of_substitutions(supply, demand)
     print(f'\nSubstitutions normalised:\n{S}')
+
+    Imm = immunogenicity(supply, demand, np.array([2,1,5,8]))
+    print(f'\nImmunogenicity normalised:\n{Imm[:4,:4]}')
