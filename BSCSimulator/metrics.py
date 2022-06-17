@@ -6,7 +6,7 @@ def usability(supply, demand):
     usability_norm = demand.size
     supply = np.atleast_2d(supply)
     num_supply = supply.shape[0]
-    demand_3d = np.dstack([demand for j in range(num_supply)])
+    demand_3d = np.dstack([demand] * num_supply)
     demand_rotated = np.swapaxes(demand_3d, 1, 2)
     usability = np.sum(demand_rotated >= supply, axis=(0, 2)) / usability_norm
     return usability
@@ -17,7 +17,7 @@ def receivability(supply, demand):
     receivability_norm = supply.size
     demand = np.atleast_2d(demand)
     num_demand = demand.shape[0]
-    supply_3d = np.dstack([supply for j in range(num_demand)])
+    supply_3d = np.dstack([supply] * num_demand)
     supply_rotated = np.swapaxes(supply_3d, 1, 2)
     receivability = np.sum(supply_rotated <= demand, axis=(0, 2)) / receivability_norm
     return receivability
