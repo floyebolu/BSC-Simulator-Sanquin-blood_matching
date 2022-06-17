@@ -23,6 +23,20 @@ def receivability(supply, demand):
     return receivability
 
 
+def sum_of_substitutions(supply, demand, weights=None):
+    assert len(demand.shape) == 2
+    weights = np.array([1] * demand.shape[1]) if weights is None else weights
+    substitution_norm = weights.sum()
+    supply = np.atleast_2d(supply)
+    num_supply = supply.shape[0]
+    demand_3d = np.dstack([demand] * num_supply)
+    demand_rotated = np.swapaxes(demand_3d, 1, 2)
+    subs_raw = demand_rotated != supply
+    subs_raw = subs_raw * weights
+    substitutions = np.sum(subs_raw, axis=2) / substitution_norm
+    return substitutions
+
+
 if __name__ == "__main__":
     np.random.seed(20220228)
     extreme_phens = np.array([[1, 1, 1, 1], [0, 0, 0, 0]])
@@ -46,3 +60,6 @@ if __name__ == "__main__":
 
     Fd = receivability(supply, demand)
     print(f'\nReceivability:\n{Fd}')
+
+    S = sum_of_substitutions(supply, demand)
+    print(f'\nSubstitutions normalised:\n{S}')
