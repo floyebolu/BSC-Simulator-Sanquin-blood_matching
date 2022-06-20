@@ -23,7 +23,7 @@ def receivability(supply, demand):
 
 def sum_of_substitutions(supply, demand, weights=None):
     assert len(demand.shape) == 2
-    weights = np.array([1] * demand.shape[1]) if weights is None else weights
+    weights = np.ones(demand.shape[1]) if weights is None else weights
     substitution_norm = weights.sum()
     supply = np.atleast_2d(supply)
     demand_3d = demand[:, :, None]
