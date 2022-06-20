@@ -5,7 +5,6 @@ def usability(supply, demand):
     assert len(demand.shape) == 2
     usability_norm = demand.size
     supply = np.atleast_2d(supply)
-    # TODO: Test the change on following line in other functions
     demand_3d = demand[:,:,None]
     demand_rotated = np.swapaxes(demand_3d, 1, 2)
     usability = np.sum(demand_rotated >= supply, axis=(0, 2)) / usability_norm
@@ -16,8 +15,7 @@ def receivability(supply, demand):
     assert len(supply.shape) == 2
     receivability_norm = supply.size
     demand = np.atleast_2d(demand)
-    num_demand = demand.shape[0]
-    supply_3d = np.dstack([supply] * num_demand)
+    supply_3d = supply[:,:,None]
     supply_rotated = np.swapaxes(supply_3d, 1, 2)
     receivability = np.sum(supply_rotated <= demand, axis=(0, 2)) / receivability_norm
     return receivability
@@ -28,8 +26,7 @@ def sum_of_substitutions(supply, demand, weights=None):
     weights = np.array([1] * demand.shape[1]) if weights is None else weights
     substitution_norm = weights.sum()
     supply = np.atleast_2d(supply)
-    num_supply = supply.shape[0]
-    demand_3d = np.dstack([demand] * num_supply)
+    demand_3d = demand[:,:,None]
     demand_rotated = np.swapaxes(demand_3d, 1, 2)
     subs_raw = demand_rotated != supply
     subs_raw = subs_raw * weights
@@ -41,8 +38,7 @@ def immunogenicity(supply, demand, risk):
     assert len(demand.shape) == 2
     risk_norm = risk.sum()
     supply = np.atleast_2d(supply)
-    num_supply = supply.shape[0]
-    demand_3d = np.dstack([demand] * num_supply)
+    demand_3d = demand[:,:,None]
     demand_rotated = np.swapaxes(demand_3d, 1, 2)
     immun_raw = demand_rotated < supply
     immun_raw = immun_raw * risk
