@@ -9,9 +9,8 @@ class SimulationManager:
 
 class Simulation:
 
-    def __init__(
-            self, manager, antigens, demand, supply, matching, inventory, warm_up, horizon, cool_down, clocks=None,
-            rng=None) -> None:
+    def __init__(self, manager, antigens, demand, supply, matching, inventory, warm_up, horizon, cool_down,
+                 clocks=None, rng=None) -> None:
         self.clocks = clocks if clocks is not None else [demand, supply, matching, inventory]
         self.warm_up = warm_up
         self.horizon = horizon

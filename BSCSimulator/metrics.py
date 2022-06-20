@@ -5,7 +5,7 @@ def usability(supply, demand):
     assert len(demand.shape) == 2
     usability_norm = demand.size
     supply = np.atleast_2d(supply)
-    demand_3d = demand[:,:,None]
+    demand_3d = demand[:, :, None]
     demand_rotated = np.swapaxes(demand_3d, 1, 2)
     usability = np.sum(demand_rotated >= supply, axis=(0, 2)) / usability_norm
     return usability
@@ -15,7 +15,7 @@ def receivability(supply, demand):
     assert len(supply.shape) == 2
     receivability_norm = supply.size
     demand = np.atleast_2d(demand)
-    supply_3d = supply[:,:,None]
+    supply_3d = supply[:, :, None]
     supply_rotated = np.swapaxes(supply_3d, 1, 2)
     receivability = np.sum(supply_rotated <= demand, axis=(0, 2)) / receivability_norm
     return receivability
@@ -26,7 +26,7 @@ def sum_of_substitutions(supply, demand, weights=None):
     weights = np.array([1] * demand.shape[1]) if weights is None else weights
     substitution_norm = weights.sum()
     supply = np.atleast_2d(supply)
-    demand_3d = demand[:,:,None]
+    demand_3d = demand[:, :, None]
     demand_rotated = np.swapaxes(demand_3d, 1, 2)
     subs_raw = demand_rotated != supply
     subs_raw = subs_raw * weights
@@ -38,7 +38,7 @@ def immunogenicity(supply, demand, risk):
     assert len(demand.shape) == 2
     risk_norm = risk.sum()
     supply = np.atleast_2d(supply)
-    demand_3d = demand[:,:,None]
+    demand_3d = demand[:, :, None]
     demand_rotated = np.swapaxes(demand_3d, 1, 2)
     immun_raw = demand_rotated < supply
     immun_raw = immun_raw * risk
@@ -73,15 +73,15 @@ if __name__ == "__main__":
     S = sum_of_substitutions(supply, demand)
     print(f'\nSubstitutions normalised:\n{S}')
 
-    Imm = immunogenicity(supply, demand, np.array([2,1,5,8]))
+    Imm = immunogenicity(supply, demand, np.array([2, 1, 5, 8]))
     print(f'\nImmunogenicity normalised:\n{Imm[:4,:4]}')
 
     Fsj = usability(demand, demand)
     print(f'\nUsability of demanded units:\n{Fsj}')
 
-    Fsj_ex = Fsj[:,None]
+    Fsj_ex = Fsj[:, None]
     OC = (Fs - Fsj_ex) / Fs
-    OC[OC<0] = 10
+    OC[OC < 0] = 10
     print(f'\nOpportunity Cost:\n{OC}')
 
     C = OC + Imm + S
