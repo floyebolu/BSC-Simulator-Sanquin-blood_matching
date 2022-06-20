@@ -75,3 +75,14 @@ if __name__ == "__main__":
 
     Imm = immunogenicity(supply, demand, np.array([2,1,5,8]))
     print(f'\nImmunogenicity normalised:\n{Imm[:4,:4]}')
+
+    Fsj = usability(demand, demand)
+    print(f'\nUsability of demanded units:\n{Fsj}')
+
+    Fsj_ex = Fsj[:,None]
+    OC = (Fs - Fsj_ex) / Fs
+    OC[OC<0] = 10
+    print(f'\nOpportunity Cost:\n{OC}')
+
+    C = OC + Imm + S
+    print(f'\nCost Matrix:\n{C}')
