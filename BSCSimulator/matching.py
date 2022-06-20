@@ -59,6 +59,9 @@ class MatchingArea:
 
     def transport_matching(self):
         matches = []
+        if self.pending_requests.size == 0:
+            self._todays_matches = np.array(matches)
+            return matches
         reqs_phen = self.antigens.convert_to_binarray(self.pending_requests[:, 1])
         units_phen = self.antigens.convert_to_binarray(self.copy_of_inventory[:, 1])
         num_units = len(units_phen)
@@ -70,7 +73,7 @@ class MatchingArea:
         subst = sum_of_substitutions(units_phen[:, :3], reqs_phen[:, :3])
         Fsi = usability(units_phen[:, :3], reqs_phen[:, :3])
         Fsj = usability(reqs_phen[:, :3], reqs_phen[:, :3])[:, None]
-        usab_diff =  - Fsi - Fsj
+        usab_diff = Fsi - Fsj
         incompat_indices = usab_diff < 0
         usab_diff[incompat_indices] = 0
         abod_incompat = np.zeros(usab_diff.shape)
@@ -84,21 +87,20 @@ class MatchingArea:
             dummy_reqs = np.full(num_units, 0)
             cost_matrix = np.vstack((cost_matrix, dummy_reqs))
             reqs_hist = np.append(reqs_hist, num_units - num_reqs)
-        
+
         plan = ot.emd(units_hist, reqs_hist, cost_matrix.T)
-        # Retrieve the matches from the plan
-        # Make sure dummy reqs and/or dummy units are not included
 
         _plan = plan[:num_units, :num_reqs].T
         i = np.arange(_plan.size).reshape(_plan.shape)
         i_match = i[_plan > 0]
         di = i_match % num_units
-        pj = i_match // num_reqs
+        pj = i_match // num_units
 
         times = np.full(len(di), self.current_date, np.int64)[:, None]
         reqs = self.pending_requests
         units = self.copy_of_inventory
-        matches = np.hstack((reqs[[pj], 0:1], units[[di], 0:1], times, reqs[[pj], 1:2], units[[di], 1:2]))
+        reqs[pj, 3] = 1
+        matches = np.hstack((reqs[pj, 0:1], units[di, 0:1], times, reqs[pj, 1:2], units[di, 1:2]))
         self._todays_matches = matches
         return matches
 
