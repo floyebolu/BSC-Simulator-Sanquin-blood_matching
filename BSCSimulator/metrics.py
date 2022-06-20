@@ -5,8 +5,8 @@ def usability(supply, demand):
     assert len(demand.shape) == 2
     usability_norm = demand.size
     supply = np.atleast_2d(supply)
-    num_supply = supply.shape[0]
-    demand_3d = np.dstack([demand] * num_supply)
+    # TODO: Test the change on following line in other functions
+    demand_3d = demand[:,:,None]
     demand_rotated = np.swapaxes(demand_3d, 1, 2)
     usability = np.sum(demand_rotated >= supply, axis=(0, 2)) / usability_norm
     return usability
