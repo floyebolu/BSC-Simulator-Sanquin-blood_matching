@@ -12,7 +12,8 @@ RANDOM_SEED = 20220228
 
 
 def main():
-    simple_simulation()
+    # simple_simulation()
+    simulator_simple()
 
 
 def demand_setup_script():
@@ -102,6 +103,7 @@ def simulator_simple():
     demand = Demand(antigens, data)
     supply = Supply(antigens, data)
     matching = MatchingArea(antigens=antigens)
+    # matching = MatchingArea(algo='transport', antigens=antigens,)
     inventory = Inventory(35)
 
     tick = [demand, supply, matching, inventory]

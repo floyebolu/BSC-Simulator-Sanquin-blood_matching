@@ -39,6 +39,12 @@ class MatchingArea:
             demand = np.hstack((demand, padding))
         self.pending_requests = np.vstack((self.pending_requests, demand))
 
+    def matching_algorithm(self):
+        if self.matching_algo is None or self.matching_algo == 'default':
+            return self.default_matching()
+        elif self.matching_algo == 'transport':
+            return self.transport_matching()
+
     def default_matching(self):
         matches = []
         free_inventory = np.full(len(self.copy_of_inventory), True)
