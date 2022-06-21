@@ -57,7 +57,7 @@ class MatchingArea:
         self._todays_matches = np.array(matches)
         return matches
 
-    def transport_matching(self):
+    def transport_matching(self, shelf_life=35):
         matches = []
         if self.pending_requests.size == 0:
             self._todays_matches = np.array(matches)
@@ -75,11 +75,12 @@ class MatchingArea:
         # Fsi = usability(units_phen[:, :3], reqs_phen[:, :3])
         # Fsj = usability(reqs_phen[:, :3], reqs_phen[:, :3])[:, None]
         # usab_diff = Fsi - Fsj
+        fifo = fifo_discount(shelf_life + self.copy_of_inventory[:, 2] - self.current_date)[None, :]
         incompat_indices = usab_diff < 0
         usab_diff[incompat_indices] = 0
         abod_incompat = np.zeros(usab_diff.shape)
         abod_incompat[incompat_indices] = 1e32
-        cost_matrix = imm + subst + usab_diff + abod_incompat
+        cost_matrix = imm + subst + usab_diff + abod_incompat + fifo
         if num_reqs > num_units:
             dummy_units = np.full(num_reqs, 1e30)
             cost_matrix = np.hstack((cost_matrix, dummy_units[:, None]))
