@@ -4,7 +4,7 @@ import numpy as np
 import ot
 
 from .antigen import Antigens, bnot
-from .metrics import immunogenicity, sum_of_substitutions, usability
+from .metrics import fifo_discount, immunogenicity, opportunity_cost, sum_of_substitutions, usability
 
 
 class MatchingArea:
@@ -71,9 +71,10 @@ class MatchingArea:
         allo_risk = np.ones(self.antigens.vector_length - 3)
         imm = immunogenicity(units_phen[:, 3:], reqs_phen[:, 3:], allo_risk)
         subst = sum_of_substitutions(units_phen[:, :3], reqs_phen[:, :3])
-        Fsi = usability(units_phen[:, :3], reqs_phen[:, :3])
-        Fsj = usability(reqs_phen[:, :3], reqs_phen[:, :3])[:, None]
-        usab_diff = Fsi - Fsj
+        usab_diff = opportunity_cost(units_phen[:, :3], reqs_phen[:, :3], False)
+        # Fsi = usability(units_phen[:, :3], reqs_phen[:, :3])
+        # Fsj = usability(reqs_phen[:, :3], reqs_phen[:, :3])[:, None]
+        # usab_diff = Fsi - Fsj
         incompat_indices = usab_diff < 0
         usab_diff[incompat_indices] = 0
         abod_incompat = np.zeros(usab_diff.shape)
