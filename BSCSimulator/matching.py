@@ -71,10 +71,8 @@ class MatchingArea:
         num_reqs = len(reqs_phen)
         units_hist = np.ones(num_units, np.int64)
         reqs_hist = np.ones(num_reqs, np.int64)
-        # TODO: Make the alloimmunisation risk not hard-coded. E.g., instance variable of antigens
-        allo_risk = np.ones(self.antigens.vector_length - 3)
 
-        imm = immunogenicity(units_phen[:, 3:], reqs_phen[:, 3:], allo_risk)
+        imm = immunogenicity(units_phen[:, 3:], reqs_phen[:, 3:], self.antigens.allo_risk)
         subst = sum_of_substitutions(units_phen[:, :3], reqs_phen[:, :3])
         usab_diff = opportunity_cost(units_phen[:, :3], reqs_phen[:, :3], False)
         fifo = fifo_discount(shelf_life + self.copy_of_inventory[:, 2] - self.current_date)[None, :]
