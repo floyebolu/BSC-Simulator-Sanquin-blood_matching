@@ -62,7 +62,7 @@ class MatchingArea:
         if self.pending_requests.size == 0:
             self._todays_matches = np.array(matches)
             return matches
-            
+
         reqs = self.pending_requests
         units = self.copy_of_inventory
         reqs_phen = self.antigens.convert_to_binarray(reqs[:, 1])
@@ -71,7 +71,7 @@ class MatchingArea:
         num_reqs = len(reqs_phen)
         units_hist = np.ones(num_units, np.int64)
         reqs_hist = np.ones(num_reqs, np.int64)
-        # TODO: Make the alloimmunisation risk not hard-coded. E.g., instance variable of antigens 
+        # TODO: Make the alloimmunisation risk not hard-coded. E.g., instance variable of antigens
         allo_risk = np.ones(self.antigens.vector_length - 3)
 
         imm = immunogenicity(units_phen[:, 3:], reqs_phen[:, 3:], allo_risk)
@@ -79,7 +79,8 @@ class MatchingArea:
         usab_diff = opportunity_cost(units_phen[:, :3], reqs_phen[:, :3], False)
         fifo = fifo_discount(shelf_life + self.copy_of_inventory[:, 2] - self.current_date)[None, :]
         antigen_compatibility = not_compatible(reqs[:, 1:2], units[:, 1][None, :], self.antigens.mask)
-        abod_incompat_indices = antigen_compatibility >= 2 ** (self.antigens.vector_length - 3)  # Minus 3 for ABD antigens
+        # Minus 3 for ABD antigens
+        abod_incompat_indices = antigen_compatibility >= 2 ** (self.antigens.vector_length - 3)
         incompat_indices = usab_diff < 0
         usab_diff[incompat_indices] = 0
         abod_incompat = np.zeros(usab_diff.shape)
