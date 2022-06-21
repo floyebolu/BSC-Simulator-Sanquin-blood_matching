@@ -46,6 +46,21 @@ def immunogenicity(supply, demand, risk):
     return immunogenicity
 
 
+def opportunity_cost(supply, demand, normalised=True):
+    Fsi = usability(supply, demand)
+    Fsj = usability(demand, demand)
+    Fsj = Fsj[:, None]
+    oc = Fsi - Fsj
+    if normalised:
+        oc = oc / Fsi
+    return oc
+
+
+def fifo_discount(shelf_life):
+    discount = 0.5 ** (shelf_life / 5)
+    return discount
+
+
 if __name__ == "__main__":
     np.random.seed(20220228)
     extreme_phens = np.array([[1, 1, 1, 1], [0, 0, 0, 0]])
