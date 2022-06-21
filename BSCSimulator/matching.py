@@ -86,7 +86,7 @@ class MatchingArea:
         abod_incompat = np.zeros(usab_diff.shape)
         abod_incompat[abod_incompat_indices] = 1e32
 
-        cost_matrix = imm + subst + usab_diff + abod_incompat + fifo
+        cost_matrix = imm + subst + usab_diff + abod_incompat - fifo
 
         if num_reqs > num_units:
             dummy_units = np.full(num_reqs, 1e30)
