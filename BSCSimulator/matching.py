@@ -3,7 +3,7 @@
 import numpy as np
 import ot
 
-from .antigen import Antigens, bnot
+from .antigen import Antigens, bnot, not_compatible
 from .metrics import fifo_discount, immunogenicity, opportunity_cost, sum_of_substitutions, usability
 
 
@@ -62,6 +62,8 @@ class MatchingArea:
         if self.pending_requests.size == 0:
             self._todays_matches = np.array(matches)
             return matches
+        reqs = self.pending_requests
+        units = self.copy_of_inventory
         reqs_phen = self.antigens.convert_to_binarray(self.pending_requests[:, 1])
         units_phen = self.antigens.convert_to_binarray(self.copy_of_inventory[:, 1])
         num_units = len(units_phen)
@@ -76,10 +78,12 @@ class MatchingArea:
         # Fsj = usability(reqs_phen[:, :3], reqs_phen[:, :3])[:, None]
         # usab_diff = Fsi - Fsj
         fifo = fifo_discount(shelf_life + self.copy_of_inventory[:, 2] - self.current_date)[None, :]
+        antigen_compatibility = not_compatible(reqs[:, 1:2], units[:, 1][None, :], self.antigens.mask)
+        abod_incompat_indices = antigen_compatibility >= 2 ** (self.antigens.vector_length - 3)  # Minus 3 for ABD antigens
         incompat_indices = usab_diff < 0
         usab_diff[incompat_indices] = 0
         abod_incompat = np.zeros(usab_diff.shape)
-        abod_incompat[incompat_indices] = 1e32
+        abod_incompat[abod_incompat_indices] = 1e32
         cost_matrix = imm + subst + usab_diff + abod_incompat + fifo
         if num_reqs > num_units:
             dummy_units = np.full(num_reqs, 1e30)
@@ -99,8 +103,6 @@ class MatchingArea:
         pj = i_match // num_units
 
         times = np.full(len(di), self.current_date, np.int64)[:, None]
-        reqs = self.pending_requests
-        units = self.copy_of_inventory
         reqs[pj, 3] = 1
         matches = np.hstack((reqs[pj, 0:1], units[di, 0:1], times, reqs[pj, 1:2], units[di, 1:2]))
         self._todays_matches = matches
