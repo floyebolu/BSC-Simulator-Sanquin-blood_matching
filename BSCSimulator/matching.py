@@ -4,7 +4,7 @@ import numpy as np
 import ot
 
 from .antigen import Antigens, bnot, not_compatible
-from .metrics import fifo_discount, immunogenicity, opportunity_cost, sum_of_substitutions, usability
+from .metrics import fifo_discount, immunogenicity, opportunity_cost, sum_of_substitutions
 
 
 class MatchingArea:
@@ -62,21 +62,21 @@ class MatchingArea:
         if self.pending_requests.size == 0:
             self._todays_matches = np.array(matches)
             return matches
+            
         reqs = self.pending_requests
         units = self.copy_of_inventory
-        reqs_phen = self.antigens.convert_to_binarray(self.pending_requests[:, 1])
-        units_phen = self.antigens.convert_to_binarray(self.copy_of_inventory[:, 1])
+        reqs_phen = self.antigens.convert_to_binarray(reqs[:, 1])
+        units_phen = self.antigens.convert_to_binarray(units[:, 1])
         num_units = len(units_phen)
         num_reqs = len(reqs_phen)
         units_hist = np.ones(num_units, np.int64)
         reqs_hist = np.ones(num_reqs, np.int64)
+        # TODO: Make the alloimmunisation risk not hard-coded. E.g., instance variable of antigens 
         allo_risk = np.ones(self.antigens.vector_length - 3)
+
         imm = immunogenicity(units_phen[:, 3:], reqs_phen[:, 3:], allo_risk)
         subst = sum_of_substitutions(units_phen[:, :3], reqs_phen[:, :3])
         usab_diff = opportunity_cost(units_phen[:, :3], reqs_phen[:, :3], False)
-        # Fsi = usability(units_phen[:, :3], reqs_phen[:, :3])
-        # Fsj = usability(reqs_phen[:, :3], reqs_phen[:, :3])[:, None]
-        # usab_diff = Fsi - Fsj
         fifo = fifo_discount(shelf_life + self.copy_of_inventory[:, 2] - self.current_date)[None, :]
         antigen_compatibility = not_compatible(reqs[:, 1:2], units[:, 1][None, :], self.antigens.mask)
         abod_incompat_indices = antigen_compatibility >= 2 ** (self.antigens.vector_length - 3)  # Minus 3 for ABD antigens
@@ -84,7 +84,9 @@ class MatchingArea:
         usab_diff[incompat_indices] = 0
         abod_incompat = np.zeros(usab_diff.shape)
         abod_incompat[abod_incompat_indices] = 1e32
+
         cost_matrix = imm + subst + usab_diff + abod_incompat + fifo
+
         if num_reqs > num_units:
             dummy_units = np.full(num_reqs, 1e30)
             cost_matrix = np.hstack((cost_matrix, dummy_units[:, None]))
@@ -105,6 +107,7 @@ class MatchingArea:
         times = np.full(len(di), self.current_date, np.int64)[:, None]
         reqs[pj, 3] = 1
         matches = np.hstack((reqs[pj, 0:1], units[di, 0:1], times, reqs[pj, 1:2], units[di, 1:2]))
+
         self._todays_matches = matches
         return matches
 
