@@ -1,13 +1,13 @@
 import numpy as np
 
 def antigen_distribution():
-    #               A  B  Cau    Neg
+    #               A  B  Whi    Bla
     AB = np.array([[0, 0, 0.440, 0.490], 
                    [1, 0, 0.430, 0.200], 
                    [0, 1, 0.090, 0.270], 
                    [1, 1, 0.040, 0.040]])
         
-    #               D  C  c  E  e  Cau   Neg 
+    #               D  C  c  E  e  Whi   Bla 
     Rh = np.array([[0, 1, 0, 1, 0, 0.000, 0.000], # D- c- e-
                    [1, 1, 0, 1, 0, 0.000, 0.000], # c- e-
                    [0, 0, 1, 1, 0, 0.000, 0.000], # D- C- e-
@@ -28,25 +28,25 @@ def antigen_distribution():
                    [1, 1, 1, 1, 1, 0.133, 0.040]])# 
     Rh[:,5:] = Rh[:,5:] / np.sum(Rh[:,5:],0)
     
-    #              K  k  Cau    Neg
+    #              K  k  Whi    Bla
     K = np.array([[0, 0, 0.000, 0.000], 
                   [1, 0, 0.002, 0.000], 
                   [0, 1, 0.910, 0.980], 
                   [1, 1, 0.088, 0.020]])
     
-    #               Fya Fyb Cau    Neg
+    #               Fya Fyb Whi    Bla
     Fy = np.array([[0,  0,  0.000, 0.000], 
                    [1,  0,  0.170, 0.090], 
                    [0,  1,  0.340, 0.900], 
                    [1,  1,  0.490, 0.010]])
     
-    #               Jka Jkb Cau    Neg
+    #               Jka Jkb Whi    Bla
     Jk = np.array([[0,  0,  0.000, 0.000], 
                    [1,  0,  0.263, 0.511], 
                    [0,  1,  0.234, 0.081], 
                    [1,  1,  0.503, 0.408]])
     
-    #                M   N   S   s  Cau    Neg
+    #                M   N   S   s  Whi    Bla
     MNS = np.array([[1,  0,  0,  0, 0.000, 0.004], 
                     [0,  1,  0,  0, 0.000, 0.007],
                     [1,  1,  0,  0, 0.000, 0.004],
