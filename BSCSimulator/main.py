@@ -2,10 +2,12 @@ import os
 
 import numpy as np
 import pandas as pd
+from scipy.stats import poisson
 
 from . import Antigens, Demand, Supply
 from .matching import MatchingArea
 from .inventory import Inventory
+from .simulator import Simulation
 
 
 RANDOM_SEED = 20220228
@@ -96,12 +98,12 @@ def simple_simulation(warm_up_period=50, demand_period=125, cool_down_period=25,
 
 
 def simulator_simple():
-    from .simulator import Simulation
-
     data, antigen_list = demand_setup_script()
+    num_demand = poisson(2)
+    num_supply = poisson(5)
     antigens = Antigens(antigen_list)
-    demand = Demand(antigens, data)
-    supply = Supply(antigens, data)
+    demand = Demand(antigens, data, num_demand)
+    supply = Supply(antigens, data, num_supply)
     matching = MatchingArea(antigens=antigens)
     # matching = MatchingArea(algo='transport', antigens=antigens,)
     inventory = Inventory(35)
