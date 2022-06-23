@@ -6,11 +6,12 @@ import pandas as pd
 
 class Demand:
 
-    def __init__(self, antigens=None, data=None):
+    def __init__(self, antigens=None, data=None, num_requests_rv=None):
         self.antigens = antigens
         self.data = data
         self.current_date = 0
         self._request_id_ticker = 0
+        self.num_requests_dist = num_requests_rv
 
     def tick(self):
         self.current_date += 1
@@ -22,7 +23,12 @@ class Demand:
         result = rng.choice(choices, p=probabilities)
         return np.array(result)
 
-    def demand(self, num_requests=1, rng=None):
+    def demand(self, num_requests=None, rng=None):
+        if num_requests is None and self.num_requests_dist is None:
+            num_requests = 1
+        elif num_requests is None and self.num_requests_dist is not None:
+            num_requests = self.num_requests_dist.rvs(random_state=rng)
+
         result = ((self._request_id_ticker + i, self.antigens.convert_to_int(self._demand(rng),
                   base='pos'), self.current_date) for i in range(num_requests))
         result = tuple(result)

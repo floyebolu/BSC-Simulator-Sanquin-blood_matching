@@ -6,11 +6,12 @@ import pandas as pd
 
 class Supply:
 
-    def __init__(self, antigens=None, data=None):
+    def __init__(self, antigens=None, data=None, num_units_rv=None):
         self.antigens = antigens
         self.data = data
         self.current_date = 0
         self._unit_id_ticker = 0
+        self.num_units_dist = num_units_rv
 
     def tick(self):
         self.current_date += 1
@@ -22,7 +23,12 @@ class Supply:
         result = rng.choice(choices, p=probabilities)
         return np.array(result)
 
-    def supply(self, num_units=1, rng=None):
+    def supply(self, num_units=None, rng=None):
+        if num_units is None and self.num_units_dist is None:
+            num_units = 1
+        elif num_units is None and self.num_units_dist is not None:
+            num_units = self.num_units_dist.rvs(random_state=rng)
+
         result = ((self._unit_id_ticker + i, self.antigens.convert_to_int(self._supply(rng),
                   base='neg'), self.current_date) for i in range(num_units))
         result = tuple(result)
