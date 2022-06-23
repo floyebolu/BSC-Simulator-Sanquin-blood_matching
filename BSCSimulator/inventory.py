@@ -3,7 +3,7 @@ import pandas as pd
 from numpy.typing import ArrayLike
 
 
-DEFAULT_SHELF_LIFE = 45
+DEFAULT_SHELF_LIFE = 35
 
 
 class Inventory:
