@@ -17,6 +17,7 @@ class MatchingArea:
         self.matching_algo = algo
         self.antigens = antigens
         self._todays_matches = None
+        self.matches_costs = None
 
     def tick(self):
         self.current_date += 1
@@ -112,6 +113,14 @@ class MatchingArea:
         times = np.full(len(di), self.current_date, np.int64)[:, None]
         reqs[pj, 3] = 1
         matches = np.hstack((reqs[pj, 0:1], units[di, 0:1], times, reqs[pj, 1:2], units[di, 1:2]))
+        matches_opp_cost = usab_diff[_plan > 0][:, None]
+        matches_opp_cost_minor = subst[_plan > 0][:, None]
+        matches_imm_cost = imm[_plan > 0][:, None]
+        todays_matches_costs = np.hstack((matches_imm_cost, matches_opp_cost, matches_opp_cost_minor))
+        if self.matches_costs is None:
+            self.matches_costs = todays_matches_costs
+        else:
+            self.matches_costs = np.vstack((self.matches_costs, todays_matches_costs))
 
         self._todays_matches = matches
         return matches
