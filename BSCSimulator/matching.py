@@ -14,7 +14,7 @@ class MatchingArea:
         self.matches = np.empty((0, 5), dtype=int)  # ID demand, supply, date, type demand, supply
         self.pending_requests = np.empty(shape=(0, 4), dtype=int)  # 4th column = matched or not
         self.copy_of_inventory = None
-        self.matching_algo = None
+        self.matching_algo = algo
         self.antigens = antigens
         self._todays_matches = None
 
