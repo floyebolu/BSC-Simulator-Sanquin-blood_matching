@@ -27,7 +27,6 @@ class Simulation:
     def simulate(self):
         while self.time < self.horizon:
             self.tick()
-            self.inventory.remove_expired_units()
             donated_units = self.supply.supply(rng=self.rng)
             self.inventory.add_to_store(donated_units)
             if self.warm_up < self.time <= (self.horizon - self.cool_down):
@@ -38,6 +37,8 @@ class Simulation:
                 self.matching.update_matches()
                 self.matching.push_update_to_inventory(self.inventory)
                 self.matching.remove_matched_requests()
+            self.inventory.remove_expired_units()
+
 
     def tick(self):
         self.time += 1

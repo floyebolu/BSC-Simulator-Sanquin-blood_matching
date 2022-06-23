@@ -38,11 +38,11 @@ class Inventory:
         return self.store[i, :]
 
     def units_older_than(self, age: int):
-        i = self.store[:, 2] < self.current_date - age
+        i = self.store[:, 2] < self.current_date + 1 - age
         return self.store[i, :]
 
     def remove_expired_units(self):
-        expired = self.units_older_than(self.shelf_life)
+        expired = self.units_older_than(self.shelf_life - 1)
         if expired.size == 0:
             return
         self.expired = np.vstack((self.expired, expired))
