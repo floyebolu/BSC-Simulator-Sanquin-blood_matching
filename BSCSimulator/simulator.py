@@ -37,6 +37,7 @@ class Simulation:
                 self.matching.update_matches()
                 self.matching.push_update_to_inventory(self.inventory)
                 self.matching.remove_matched_requests()
+            self.matching.track_unmatched_requests()
             self.inventory.remove_expired_units()
 
 

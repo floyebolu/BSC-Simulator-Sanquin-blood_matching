@@ -18,9 +18,18 @@ class MatchingArea:
         self.antigens = antigens
         self._todays_matches = None
         self.matches_costs = None
+        self.immediately_unmet_requests = np.empty(shape=(0, 5), dtype=int)
 
     def tick(self):
         self.current_date += 1
+
+    # TODO: Accumulate costs to requests that were not satisfied
+    def track_unmatched_requests(self):
+        if self.pending_requests.size == 0:
+            return
+        time = np.full(len(self.pending_requests), self.current_date)[:, None]
+        unmet_requests = np.hstack((self.pending_requests, time))
+        self.immediately_unmet_requests = np.vstack((self.immediately_unmet_requests, unmet_requests))
 
     def remove_matched_requests(self):
         i = self.pending_requests[:, 3] == 0
