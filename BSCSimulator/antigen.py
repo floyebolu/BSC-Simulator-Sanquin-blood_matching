@@ -1,6 +1,8 @@
+import os
 from typing import List, Union
 
 import numpy as np
+import pandas as pd
 
 
 DEFAULT_ANTIGEN_ORDER = ('A', 'B', 'D', 'C', 'c', 'E', 'e', 'K', 'k', 'Fya', 'Fyb')
@@ -9,6 +11,8 @@ DEFAULT_VECTOR_LENGTH = 2 ** 5
 
 
 class Antigens:
+
+    population_frequencies = None
 
     def __init__(self, antigens: List, antigen_order=None, alloimmunisation_risk=None) -> None:
         self.antigens = antigens
@@ -80,6 +84,11 @@ class Antigens:
                 abod += '-'
             person.insert(0, abod)
         return symbols
+
+    @classmethod
+    def read_population_frequencies(cls, input_file='BSCSimulator/population_phenotype_frequencies.txt'):
+        input_file = os.path.realpath(input_file)
+        cls.population_frequencies = pd.read_csv(input_file, sep='\t')
 
 
 def binarray(a: int, w: int = 8):
