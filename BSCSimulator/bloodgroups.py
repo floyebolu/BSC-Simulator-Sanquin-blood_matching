@@ -1,6 +1,9 @@
 import numpy as np
 
 
+ANTIGENS = ["A", "B", "D", "C", "c", "E", "e", "K", "k", "Fya", "Fyb", "Jka", "Jkb", "M", "N", "S", "s"]
+
+
 def antigen_distribution():
     #               A  B  Whi    Bla
     AB = np.array([[0, 0, 0.440, 0.490],
