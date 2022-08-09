@@ -11,6 +11,17 @@ def usability(supply, demand):
     return usability
 
 
+def phenotype_usability(supply, demand):
+    assert len(demand.shape) == 2
+    usability_norm = len(demand)
+    supply - np.atleast_2d(supply)
+    demand_3d = demand[:, :, None]
+    demand_rotated = np.swapaxes(demand_3d, 1, 2)
+    usability = np.all(demand_rotated >= supply, axis=2).sum(axis=0) / usability_norm
+    return usability
+
+
+
 def receivability(supply, demand):
     assert len(supply.shape) == 2
     receivability_norm = supply.size
@@ -54,6 +65,14 @@ def opportunity_cost(supply, demand, normalised=True):
     if normalised:
         oc = oc / Fsi
     return oc
+
+
+def major_antigen_substitution(supply, demand):
+    Fsi = phenotype_usability(supply, demand)
+    Fsj = phenotype_usability(demand, demand)
+    Fsj = Fsj[:, None]
+    mas = Fsi - Fsj
+    return mas
 
 
 def fifo_discount(shelf_life):
