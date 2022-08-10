@@ -4,7 +4,7 @@ import numpy as np
 import ot
 
 from .antigen import Antigens, bnot, not_compatible
-from .metrics import fifo_discount, immunogenicity, opportunity_cost, sum_of_substitutions
+from .metrics import fifo_discount, immunogenicity, major_antigen_substitution, sum_of_substitutions
 
 
 class MatchingArea:
@@ -15,6 +15,7 @@ class MatchingArea:
         self.pending_requests = np.empty(shape=(0, 4), dtype=int)  # 4th column = matched or not
         self.copy_of_inventory = None
         self.matching_algo = algo
+        self.matching_rule = 'ABOD'  # TODO: Parameterize this!
         self.antigens = antigens
         self._todays_matches = None
         self.matches_costs = None
@@ -88,9 +89,15 @@ class MatchingArea:
         units_hist = np.ones(num_units, np.int64)
         reqs_hist = np.ones(num_reqs, np.int64)
 
-        imm = immunogenicity(units_phen[:, 3:], reqs_phen[:, 3:], self.antigens.allo_risk)
-        subst = sum_of_substitutions(units_phen[:, 3:], reqs_phen[:, 3:], self.antigens.allo_risk)
-        usab_diff = opportunity_cost(units_phen[:, :3], reqs_phen[:, :3], False)
+        imm = 0
+        subst = 0
+        major = self.antigens.major_mask
+        minor = self.antigens.minor_mask
+        if self.matching_rule != 'ABOD':
+            imm = immunogenicity(units_phen[:, minor], reqs_phen[:, minor], self.antigens.allo_risk[:, minor[3:]])
+            subst = sum_of_substitutions(units_phen[:, minor], reqs_phen[:, minor], self.antigens.allo_risk[:, minor[3:]])
+        # usab_diff = opportunity_cost(units_phen[:, :3], reqs_phen[:, :3], False)
+        usab_diff = major_antigen_substitution(units_phen[:, major], reqs_phen[:, major])
         fifo = fifo_discount(shelf_life + self.copy_of_inventory[:, 2] - self.current_date)[None, :]
         antigen_compatibility = not_compatible(reqs[:, 1:2], units[:, 1][None, :], self.antigens.mask)
         # Minus 3 for ABD antigens

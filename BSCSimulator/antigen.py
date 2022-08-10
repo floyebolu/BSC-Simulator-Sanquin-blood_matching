@@ -14,7 +14,7 @@ class Antigens:
 
     population_frequencies = None
 
-    def __init__(self, antigens: List, antigen_order=None, alloimmunisation_risk=None) -> None:
+    def __init__(self, antigens: List, antigen_order=None, alloimmunisation_risk=None, rule=None) -> None:
         self.antigens = antigens
         self.antigen_order = DEFAULT_ANTIGEN_ORDER if antigen_order is None else antigen_order
         self.vector_length = len(antigens)
@@ -23,6 +23,9 @@ class Antigens:
         self.reference = self._setup_antigen_dict(antigens, self.antigen_order, self.vector_length)
         self.antigen_index = list(self.reference.keys())
         self.allo_risk = np.ones(self.vector_length - 3) if alloimmunisation_risk is None else alloimmunisation_risk
+        self.matching_antigens = [a for a in self.antigen_index if a in rule]
+        self.major_mask = [a in ['A', 'B', 'D'] for a in self.antigen_index]
+        self.minor_mask = [a not in ['A', 'B', 'D'] and a in rule for a in self.antigen_index]
 
     def _setup_antigen_dict(self, antigens, antigen_order=DEFAULT_ANTIGEN_ORDER, length=DEFAULT_VECTOR_LENGTH):
         power = int(length - 1)
@@ -127,6 +130,8 @@ def get_set_bits_indexes(a: np.ndarray, cum_counts: Union[List[int], np.ndarray]
     partitioned_antigens = np.split(unpartitioned_antigens, cum_counts)
     return partitioned_antigens
 
+
+# TODO Add Alloantibody class
 
 if __name__ == "__main__":
     people_phen = [np.random.randint(0, 2 ** 7) for _ in range(5)]
