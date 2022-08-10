@@ -99,6 +99,7 @@ class MatchingArea:
         # usab_diff = opportunity_cost(units_phen[:, :3], reqs_phen[:, :3], False)
         usab_diff = major_antigen_substitution(units_phen[:, major], reqs_phen[:, major])
         fifo = fifo_discount(shelf_life + self.copy_of_inventory[:, 2] - self.current_date)[None, :]
+        # TODO: Do this compatibility check with alloantibodies in addition. So ABD + alloAb
         antigen_compatibility = not_compatible(reqs[:, 1:2], units[:, 1][None, :], self.antigens.mask)
         # Minus 3 for ABD antigens
         abod_incompat_indices = antigen_compatibility >= 2 ** (self.antigens.vector_length - 3)
