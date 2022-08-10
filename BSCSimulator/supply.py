@@ -5,12 +5,13 @@ import numpy as np
 
 class Supply:
 
-    def __init__(self, antigens=None, data=None, num_units_rv=None):
+    def __init__(self, antigens=None, data=None, num_units_rv=None, antigen_string=True):
         self.antigens = antigens
         self.data = data
         self.current_date = 0
         self._unit_id_ticker = 0
         self.num_units_dist = num_units_rv
+        self.antigen_string = antigen_string
 
     def tick(self):
         self.current_date += 1
@@ -28,8 +29,11 @@ class Supply:
         elif num_units is None and self.num_units_dist is not None:
             num_units = self.num_units_dist.rvs(random_state=rng)
 
-        result = ((self._unit_id_ticker + i, self.antigens.convert_to_int(self._supply(rng),
-                  base='neg'), self.current_date) for i in range(num_units))
+        if self.antigen_string:
+            result = ((self._unit_id_ticker + i, self.antigens.convert_to_int(self._supply(rng),
+                    base='neg'), self.current_date) for i in range(num_units))
+        else:
+            result = ((self._unit_id_ticker + i, self._supply(rng), self.current_date) for i in range(num_units))
         result = tuple(result)
         self._unit_id_ticker += num_units
         return result
