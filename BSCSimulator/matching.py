@@ -9,17 +9,17 @@ from .metrics import fifo_discount, immunogenicity, major_antigen_substitution, 
 
 class MatchingArea:
 
-    def __init__(self, algo=None, antigens: Antigens = None) -> None:
+    def __init__(self, algo=None, antigens: Antigens = None, matching_rule='ABOD') -> None:
         self.current_date = 0
         self.matches = np.empty((0, 5), dtype=int)  # ID demand, supply, date, type demand, supply
-        self.pending_requests = np.empty(shape=(0, 4), dtype=int)  # 4th column = matched or not
+        self.pending_requests = np.empty(shape=(0, 5), dtype=int)  # 5th column = matched or not
         self.copy_of_inventory = None
         self.matching_algo = algo
-        self.matching_rule = 'ABOD'  # TODO: Parameterize this!
+        self.matching_rule = matching_rule  # TODO: Parameterize this!
         self.antigens = antigens
         self._todays_matches = None
         self.matches_costs = None
-        self.immediately_unmet_requests = np.empty(shape=(0, 5), dtype=int)
+        self.immediately_unmet_requests = np.empty(shape=(0, 6), dtype=int)
 
     def tick(self):
         self.current_date += 1
@@ -33,6 +33,8 @@ class MatchingArea:
         self.immediately_unmet_requests = np.vstack((self.immediately_unmet_requests, unmet_requests))
 
     def remove_matched_requests(self):
+        # TODO: Parameterize whether partially satisfied requests are removed.
+        # Currently they are removed if at least a unit of blood supplied
         i = self.pending_requests[:, 3] == 0
         self.pending_requests = self.pending_requests[i]
 
@@ -66,11 +68,12 @@ class MatchingArea:
             avail_and_compat = compatibility & free_inventory
             if not avail_and_compat.any():
                 continue
-            self.pending_requests[i, 3] = 1
-            ind = inv_index[avail_and_compat][0]
-            matched_unit = self.copy_of_inventory[avail_and_compat][0]
+            num_matched_units = avail_and_compat.sum()
+            self.pending_requests[i, 4] = num_matched_units
+            ind = inv_index[avail_and_compat][:num_matched_units]
+            matched_units = self.copy_of_inventory[avail_and_compat][:num_matched_units]
             free_inventory[ind] = False
-            matches.append([request[0], matched_unit[0], self.current_date, request[1], matched_unit[1]])
+            matches.extend([[request[0], matched_unit[0], self.current_date, request[1], matched_unit[1]] for matched_unit in matched_units])
         self._todays_matches = np.array(matches)
         return matches
 
@@ -87,7 +90,7 @@ class MatchingArea:
         num_units = len(units_phen)
         num_reqs = len(reqs_phen)
         units_hist = np.ones(num_units, np.int64)
-        reqs_hist = np.ones(num_reqs, np.int64)
+        reqs_hist = self.pending_requests[:, 2].astype(np.int64)
 
         imm = 0
         subst = 0
@@ -128,7 +131,7 @@ class MatchingArea:
         pj = i_match // num_units
 
         times = np.full(len(di), self.current_date, np.int64)[:, None]
-        reqs[pj, 3] = 1
+        reqs[: , 4] = _plan.sum(axis=1)
         matches = np.hstack((reqs[pj, 0:1], units[di, 0:1], times, reqs[pj, 1:2], units[di, 1:2]))
         matches_opp_cost = usab_diff[_plan > 0][:, None]
         matches_opp_cost_minor = subst[_plan > 0][:, None]
