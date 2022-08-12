@@ -110,7 +110,7 @@ class MatchingArea:
         usab_diff[incompat_indices] = 0
         abod_incompat = np.zeros(usab_diff.shape)
         abod_incompat[abod_incompat_indices] = 1e32
-        
+
         if self.matching_rule != 'ABOD':
             cost_matrix = imm + subst + usab_diff + abod_incompat - fifo
         else:
@@ -160,3 +160,15 @@ class MatchingArea:
         matched_units = [self.copy_of_inventory[self.copy_of_inventory[:, 0] == id].flatten()
                          for id in self._todays_matches[:, 1]]
         inventory.remove_from_store(matched_units)
+
+    def measure_mismatches(self, demand_phens, supply_phens):
+        mismatched = supply_phens > demand_phens
+        return mismatched
+
+    def measure_cumulative_alloimmunisation(self, mismatched):
+        cum_alloimmunisations = mismatched.sum(axis=0) * self.antigens.allo_risk
+        return cum_alloimmunisations
+
+    def measure_substitutions(self, demand_phens, supply_phens):
+        subs = supply_phens < demand_phens
+        return subs

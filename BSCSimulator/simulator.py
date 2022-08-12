@@ -31,6 +31,20 @@ class SimulationManager:
             self.simulations.append(sim)
         return self.simulations
 
+    def statistics(self):
+        mismatch = []
+        allo = []
+        subs = []
+        for sim in self.simulations:
+            sim.final_statistics()
+            m, a, s = sim.stats
+            mismatch.append(m)
+            allo.append(a)
+            subs.append(s)
+        self.mismatches = np.mean(mismatch, axis=0), np.std(mismatch, axis=0)/np.sqrt(self.n)
+        self.allo = np.mean(allo, axis=0), np.std(allo, axis=0)/np.sqrt(self.n)
+        self.subs = np.mean(subs, axis=0), np.std(subs, axis=0)/np.sqrt(self.n)
+
 
 class Simulation:
 
@@ -48,6 +62,7 @@ class Simulation:
         self.matching = matching
         self.inventory = inventory
         self.time = 0
+        self.stats = None
 
     def simulate(self):
         while self.time < self.horizon:
@@ -70,3 +85,14 @@ class Simulation:
         self.time += 1
         for clock in self.clocks:
             clock.tick()
+    
+    def final_statistics(self):
+        """
+        Uses historical matches to measure mismatches, alloimmunisations, and substituions.
+        """
+        matched_demand = self.antigens.convert_to_binarray(self.matching.matches[:, 3])
+        matched_supply = self.antigens.convert_to_binarray(self.matching.matches[:, 4])
+        mismatches = self.matching.measure_mismatches(matched_demand, matched_supply)
+        cum_allo = self.matching.measure_cumulative_alloimmunisation(mismatches)
+        substitutions = self.matching.measure_substitutions(matched_demand, matched_supply)
+        self.stats = mismatches.mean(axis=0), cum_allo, substitutions.mean(axis=0)
