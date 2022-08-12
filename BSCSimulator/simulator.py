@@ -3,8 +3,33 @@ import numpy as np
 
 class SimulationManager:
 
-    def __init__(self) -> None:
-        pass
+    def __init__(self, antigens, demand, supply, matching, inventory, warm_up, horizon, cool_down, replications: int = 100, seed=0xBADBEEF) -> None:
+        self.n = replications
+        self.antigens = antigens
+        self.demand = demand
+        self.supply = supply
+        self.matching = matching
+        self.inventory = inventory
+        self.warm_up = warm_up
+        self.horizon = horizon
+        self.cool_down = cool_down
+        self.simulations = []
+        self.seed = seed
+        self.seeds = []
+
+    def do_simulations(self):
+        _seed = self.seed
+        for i in range(self.n):
+            if i != 0:
+                _seed = (_seed + 1)
+            self.seeds.append(_seed)
+            rng = np.random.default_rng(_seed)
+            clocks = [self.demand(), self.supply(), self.matching(), self.inventory()]
+            timing = [self.warm_up, self.horizon, self.cool_down]
+            sim = Simulation(self, self.antigens, *clocks, *timing, clocks, rng)
+            sim.simulate()
+            self.simulations.append(sim)
+        return self.simulations
 
 
 class Simulation:
