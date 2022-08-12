@@ -35,7 +35,7 @@ class MatchingArea:
     def remove_matched_requests(self):
         # TODO: Parameterize whether partially satisfied requests are removed.
         # Currently they are removed if at least a unit of blood supplied
-        i = self.pending_requests[:, 3] == 0
+        i = self.pending_requests[:, 4] == 0
         self.pending_requests = self.pending_requests[i]
 
     def get_inventory(self, inventory):
@@ -91,14 +91,14 @@ class MatchingArea:
         num_reqs = len(reqs_phen)
         units_hist = np.ones(num_units, np.int64)
         reqs_hist = self.pending_requests[:, 2].astype(np.int64)
+        sum_reqs = reqs_hist.sum()
 
         imm = 0
         subst = 0
         major = self.antigens.major_mask
         minor = self.antigens.minor_mask
-        if self.matching_rule != 'ABOD':
-            imm = immunogenicity(units_phen[:, minor], reqs_phen[:, minor], self.antigens.allo_risk[:, minor[3:]])
-            subst = sum_of_substitutions(units_phen[:, minor], reqs_phen[:, minor], self.antigens.allo_risk[:, minor[3:]])
+        imm = immunogenicity(units_phen[:, 3:], reqs_phen[:, 3:], self.antigens.allo_risk)
+        subst = sum_of_substitutions(units_phen[:, 3:], reqs_phen[:, 3:], self.antigens.allo_risk)
         # usab_diff = opportunity_cost(units_phen[:, :3], reqs_phen[:, :3], False)
         usab_diff = major_antigen_substitution(units_phen[:, major], reqs_phen[:, major])
         fifo = fifo_discount(shelf_life + self.copy_of_inventory[:, 2] - self.current_date)[None, :]
@@ -110,17 +110,20 @@ class MatchingArea:
         usab_diff[incompat_indices] = 0
         abod_incompat = np.zeros(usab_diff.shape)
         abod_incompat[abod_incompat_indices] = 1e32
+        
+        if self.matching_rule != 'ABOD':
+            cost_matrix = imm + subst + usab_diff + abod_incompat - fifo
+        else:
+            cost_matrix = usab_diff + abod_incompat - fifo
 
-        cost_matrix = imm + subst + usab_diff + abod_incompat - fifo
-
-        if num_reqs > num_units:
+        if sum_reqs > num_units:
             dummy_units = np.full(num_reqs, 1e30)
             cost_matrix = np.hstack((cost_matrix, dummy_units[:, None]))
-            units_hist = np.append(units_hist, num_reqs - num_units)
-        elif num_units > num_reqs:
+            units_hist = np.append(units_hist, sum_reqs - num_units)
+        elif num_units > sum_reqs:
             dummy_reqs = np.full(num_units, 0)
             cost_matrix = np.vstack((cost_matrix, dummy_reqs))
-            reqs_hist = np.append(reqs_hist, num_units - num_reqs)
+            reqs_hist = np.append(reqs_hist, num_units - sum_reqs)
 
         plan = ot.emd(units_hist, reqs_hist, cost_matrix.T)
 

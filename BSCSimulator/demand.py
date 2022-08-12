@@ -28,7 +28,7 @@ class Demand:
         elif units is None and self.num_units_dist is None:
             return np.array(result), 1
         elif units is None and self.num_units_dist is not None:
-            return np.array(result), self.num_requests_dist.rvs(random_state=rng)
+            return np.array(result), self.num_units_dist.rvs(random_state=rng)
 
     def demand(self, num_requests=None, rng=None):
         if num_requests is None and self.num_requests_dist is None:
