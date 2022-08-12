@@ -15,7 +15,7 @@ class MatchingArea:
         self.pending_requests = np.empty(shape=(0, 5), dtype=int)  # 5th column = matched or not
         self.copy_of_inventory = None
         self.matching_algo = algo
-        self.matching_rule = matching_rule  # TODO: Parameterize this!
+        self.matching_rule = matching_rule
         self.antigens = antigens
         self._todays_matches = None
         self.matches_costs = None

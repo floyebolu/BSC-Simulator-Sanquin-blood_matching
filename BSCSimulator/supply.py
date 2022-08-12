@@ -12,6 +12,7 @@ class Supply:
         self._unit_id_ticker = 0
         self.num_units_dist = num_units_rv
         self.antigen_string = antigen_string
+        # TODO: track how much supply has been generated/keep table of all units created
 
     def tick(self):
         self.current_date += 1

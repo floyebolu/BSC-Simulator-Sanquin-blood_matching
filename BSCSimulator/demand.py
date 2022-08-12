@@ -14,6 +14,7 @@ class Demand:
         self.num_requests_dist = num_requests_rv
         self.num_units_dist = num_units_rv
         self.antigen_string = antigen_string
+        # TODO: Track how much demand has been generated/keep record of everything generated
 
     def tick(self):
         self.current_date += 1
