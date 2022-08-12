@@ -88,6 +88,27 @@ class Antigens:
             person.insert(0, abod)
         return symbols
 
+    def convert_to_full_symbols(self, a, abo=True):
+        array = np.atleast_2d(self.convert_to_binarray(a))[:, :len(self.antigen_index)]
+        num_phens = len(array)
+        ant_pos_template = [s + '+' for s in self.antigen_index]
+        ant_neg_template = [s + '-' for s in self.antigen_index]
+        ant_pos_template = np.vstack((ant_pos_template,) * num_phens)
+        ant_neg_template = np.vstack((ant_neg_template,) * num_phens)
+        symbols = np.full(array.shape, '', np.dtype(('U', 6)))
+        symbols[array==1] = ant_pos_template[array==1]
+        symbols[array==0] = ant_neg_template[array==0]
+        if not abo:
+            return symbols
+        abd_symbols = np.full((array.shape[0], 3), '', np.dtype(('U', 6)))
+        abd_template = np.vstack((['A', 'B', '+'],) * num_phens)
+        abd_symbols[array[:,:3]==1] = abd_template[array[:,:3]==1]
+        abd_symbols = np.char.add(np.char.add(abd_symbols[:, 0:1], abd_symbols[:, 1:2]), abd_symbols[:, 2:3])
+        abd_symbols[abd_symbols=='+'] = 'O+'
+        abd_symbols[abd_symbols=='-'] = 'O-'
+        symbols = np.hstack((abd_symbols, symbols[:, 3:]))
+        return symbols
+
     @classmethod
     def read_population_frequencies(cls, input_file='BSCSimulator/population_phenotype_frequencies.txt'):
         input_file = os.path.realpath(input_file)
