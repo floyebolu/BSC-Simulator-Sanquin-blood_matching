@@ -11,6 +11,8 @@ def usability(supply, demand):
     return usability
 
 
+# TODO: Seems like MIRAR is using probability of phenotype in population
+# and not probability of phenotype in demand/requested
 def phenotype_usability(supply, demand):
     assert len(demand.shape) == 2
     usability_norm = len(demand)
