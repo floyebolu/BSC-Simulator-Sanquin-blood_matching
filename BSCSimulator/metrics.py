@@ -41,7 +41,7 @@ def sum_of_substitutions(supply, demand, weights=None):
     supply = np.atleast_2d(supply)
     demand_3d = demand[:, :, None]
     demand_rotated = np.swapaxes(demand_3d, 1, 2)
-    subs_raw = demand_rotated != supply
+    subs_raw = demand_rotated > supply
     subs_raw = subs_raw * weights
     substitutions = np.sum(subs_raw, axis=2) / substitution_norm
     return substitutions
