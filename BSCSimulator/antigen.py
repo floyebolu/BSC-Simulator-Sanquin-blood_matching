@@ -101,8 +101,12 @@ class Antigens:
         if not abo:
             return symbols
         abd_symbols = np.full((array.shape[0], 3), '', np.dtype(('U', 6)))
-        abd_template = np.vstack((['A', 'B', '+'],) * num_phens)
-        abd_symbols[array[:,:3]==1] = abd_template[array[:,:3]==1]
+        abd_template = np.vstack((['A', 'B'],) * num_phens)
+        dpos_template = np.full((num_phens, 1), '+', np.dtype(('U', 6)))
+        dneg_template = np.full((num_phens, 1), '-', np.dtype(('U', 6)))
+        abd_symbols[:,:2][array[:,:2]==1] = abd_template[array[:,:2]==1]
+        abd_symbols[:, 2:][array[:, 2:3]==1] = dpos_template[array[:, 2:3]==1]
+        abd_symbols[:, 2:][array[:, 2:3]==0] = dneg_template[array[:, 2:3]==0]
         abd_symbols = np.char.add(np.char.add(abd_symbols[:, 0:1], abd_symbols[:, 1:2]), abd_symbols[:, 2:3])
         abd_symbols[abd_symbols=='+'] = 'O+'
         abd_symbols[abd_symbols=='-'] = 'O-'
