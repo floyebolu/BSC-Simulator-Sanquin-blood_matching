@@ -54,7 +54,7 @@ class Demand:
         if demands.shape[1] == 3:
             units = len(demands)
         elif demands.shape[1] == 4:
-            units = demands[:, 2].sum
+            units = demands[:, 2].sum()
         self.total_requested_units += units
 
 
