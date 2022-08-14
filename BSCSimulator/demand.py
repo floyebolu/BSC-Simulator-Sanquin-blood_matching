@@ -14,6 +14,7 @@ class Demand:
         self.num_requests_dist = num_requests_rv
         self.num_units_dist = num_units_rv
         self.antigen_string = antigen_string
+        self.total_requested_units = 0
         # TODO: Track how much demand has been generated/keep record of everything generated
 
     def tick(self):
@@ -45,7 +46,16 @@ class Demand:
             result = ((self._request_id_ticker + i, *self._demand(rng), self.current_date) for i in range(num_requests))
         result = tuple(result)
         self._request_id_ticker += num_requests
+        self._add_to_total_demand(result)
         return result
+
+    def _add_to_total_demand(self, demands):
+        demands = np.atleast_2d(demands)
+        if demands.shape[1] == 3:
+            units = len(demands)
+        elif demands.shape[1] == 4:
+            units = demands[:, 2].sum
+        self.total_requested_units += units
 
 
 if __name__ == '__main__':

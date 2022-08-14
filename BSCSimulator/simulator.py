@@ -35,15 +35,18 @@ class SimulationManager:
         mismatch = []
         allo = []
         subs = []
+        shorts = []
         for sim in self.simulations:
             sim.final_statistics()
-            m, a, s = sim.stats
+            m, a, s, sh = sim.stats
             mismatch.append(m)
             allo.append(a)
             subs.append(s)
+            shorts.append(sh)
         self.mismatches = np.mean(mismatch, axis=0), np.std(mismatch, axis=0)/np.sqrt(self.n)
         self.allo = np.mean(allo, axis=0), np.std(allo, axis=0)/np.sqrt(self.n)
         self.subs = np.mean(subs, axis=0), np.std(subs, axis=0)/np.sqrt(self.n)
+        self.shorts = np.mean(shorts), np.std(shorts)/np.sqrt(self.n)
 
 
 class Simulation:
@@ -95,4 +98,5 @@ class Simulation:
         mismatches = self.matching.measure_mismatches(matched_demand, matched_supply)
         cum_allo = self.matching.measure_cumulative_alloimmunisation(mismatches)
         substitutions = self.matching.measure_substitutions(matched_demand, matched_supply)
-        self.stats = mismatches.mean(axis=0), cum_allo, substitutions.mean(axis=0)
+        shortages = self.demand.total_requested_units - len(self.matching.matches)
+        self.stats = mismatches.mean(axis=0), cum_allo, substitutions.mean(axis=0), shortages
