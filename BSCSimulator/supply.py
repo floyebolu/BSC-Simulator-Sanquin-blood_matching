@@ -12,6 +12,7 @@ class Supply:
         self._unit_id_ticker = 0
         self.num_units_dist = num_units_rv
         self.antigen_string = antigen_string
+        self.total_donated_units = 0
         # TODO: track how much supply has been generated/keep table of all units created
 
     def tick(self):
@@ -37,7 +38,11 @@ class Supply:
             result = ((self._unit_id_ticker + i, self._supply(rng), self.current_date) for i in range(num_units))
         result = tuple(result)
         self._unit_id_ticker += num_units
+        self._add_to_total_supply(result)
         return result
+
+    def _add_to_total_supply(self, units):
+        self.total_donated_units += len(units)
 
 
 if __name__ == '__main__':
