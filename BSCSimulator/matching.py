@@ -166,7 +166,7 @@ class MatchingArea:
         return mismatched
 
     def measure_cumulative_alloimmunisation(self, mismatched):
-        cum_alloimmunisations = mismatched.sum(axis=0) * self.antigens.allo_risk
+        cum_alloimmunisations = mismatched[: , 3:].sum(axis=0) * self.antigens.allo_risk
         return cum_alloimmunisations
 
     def measure_substitutions(self, demand_phens, supply_phens):
