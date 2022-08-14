@@ -116,14 +116,23 @@ class MatchingArea:
         else:
             cost_matrix = usab_diff + abod_incompat - fifo
 
-        if sum_reqs > num_units:
+        # If there are no abod compatible units, a request is given something.
+        # Need to force matcher to give a dummy unit in that case.
+        # Do this by adding dummy units even when supply > demand
+        # Let's say a buffer of 15% of demand
+        buff = int(np.ceil(sum_reqs * 0.15))
+        dummy_units = np.full(num_reqs, 1e30)
+        cost_matrix = np.hstack((cost_matrix, dummy_units[:, None]))
+        units_hist = np.append(units_hist, buff)
+        sum_units = num_units + buff
+        if sum_reqs > sum_units:
             dummy_units = np.full(num_reqs, 1e30)
             cost_matrix = np.hstack((cost_matrix, dummy_units[:, None]))
-            units_hist = np.append(units_hist, sum_reqs - num_units)
-        elif num_units > sum_reqs:
-            dummy_reqs = np.full(num_units, 0)
+            units_hist = np.append(units_hist, sum_reqs - sum_units)
+        elif sum_units > sum_reqs:
+            dummy_reqs = np.full(num_units + 1, 0)
             cost_matrix = np.vstack((cost_matrix, dummy_reqs))
-            reqs_hist = np.append(reqs_hist, num_units - sum_reqs)
+            reqs_hist = np.append(reqs_hist, sum_units - sum_reqs)
 
         plan = ot.emd(units_hist, reqs_hist, cost_matrix.T)
 
