@@ -2,6 +2,7 @@ import os
 
 import numpy as np
 import pandas as pd
+from numba import jit
 
 
 class Demand:
@@ -15,14 +16,19 @@ class Demand:
         self.num_units_dist = num_units_rv
         self.antigen_string = antigen_string
         self.total_requested_units = 0
+        self._demand_choices = self.data.iloc[:, 0].to_numpy()
+        self._demand_probabilities = self.data.iloc[:, 1].to_numpy()
         # TODO: Track how much demand has been generated/keep record of everything generated
 
     def tick(self):
         self.current_date += 1
 
+    #@jit(nopython=False)
     def _demand(self, rng=None, units=None) -> np.ndarray:
-        choices = self.data.iloc[:, 0]
-        probabilities = self.data.iloc[:, 1]
+        #choices = self.data.iloc[:, 0]
+        #probabilities = self.data.iloc[:, 1]
+        choices = self._demand_choices
+        probabilities = self._demand_probabilities
         rng = np.random if rng is None else rng
         result = rng.choice(choices, p=probabilities)
         if self.antigen_string:
@@ -49,6 +55,7 @@ class Demand:
         self._add_to_total_demand(result)
         return result
 
+    #@jit(nopython=False)
     def _add_to_total_demand(self, demands):
         demands = np.atleast_2d(demands)
         if demands.shape[1] == 3:

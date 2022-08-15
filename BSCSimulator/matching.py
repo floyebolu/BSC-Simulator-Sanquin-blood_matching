@@ -2,6 +2,7 @@
 
 import numpy as np
 import ot
+from numba import jit
 
 from .antigen import Antigens, bnot, not_compatible
 from .metrics import fifo_discount, immunogenicity, major_antigen_substitution, sum_of_substitutions
@@ -77,6 +78,7 @@ class MatchingArea:
         self._todays_matches = np.array(matches)
         return matches
 
+    #@jit(nopython=False)
     def transport_matching(self, shelf_life=35):
         matches = []
         if self.pending_requests.size == 0:

@@ -1,6 +1,7 @@
 import os
 
 import numpy as np
+from numba import jit
 
 
 class Supply:
@@ -13,14 +14,19 @@ class Supply:
         self.num_units_dist = num_units_rv
         self.antigen_string = antigen_string
         self.total_donated_units = 0
+        self._supply_choices = self.data.iloc[:, 0].to_numpy()
+        self._supply_probabilities = self.data.iloc[:, 1].to_numpy()
         # TODO: track how much supply has been generated/keep table of all units created
 
     def tick(self):
         self.current_date += 1
 
+    #@jit
     def _supply(self, rng=None) -> np.ndarray:
-        choices = self.data.iloc[:, 0]
-        probabilities = self.data.iloc[:, 1]
+        #choices = self.data.iloc[:, 0]
+        #probabilities = self.data.iloc[:, 1]
+        choices = self._supply_choices
+        probabilities = self._supply_probabilities        
         rng = np.random if rng is None else rng
         result = rng.choice(choices, p=probabilities)
         return np.array(result)
