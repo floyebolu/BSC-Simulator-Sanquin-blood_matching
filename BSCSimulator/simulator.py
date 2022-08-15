@@ -1,4 +1,5 @@
 import numpy as np
+from tqdm import tqdm
 
 
 class SimulationManager:
@@ -19,7 +20,7 @@ class SimulationManager:
 
     def do_simulations(self):
         _seed = self.seed
-        for i in range(self.n):
+        for i in tqdm(range(self.n)):
             if i != 0:
                 _seed = (_seed + 1) * 7
             self.seeds.append(_seed)
