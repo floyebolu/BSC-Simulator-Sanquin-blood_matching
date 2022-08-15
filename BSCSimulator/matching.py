@@ -148,6 +148,7 @@ class MatchingArea:
         matches_opp_cost = usab_diff[_plan > 0][:, None]
         matches_opp_cost_minor = subst[_plan > 0][:, None]
         matches_imm_cost = imm[_plan > 0][:, None]
+        assert not np.any(_plan[abod_incompat_indices] > 0)
         # TODO: Make sure there are no ABOD incompatibilities
         todays_matches_costs = np.hstack((matches_imm_cost, matches_opp_cost, matches_opp_cost_minor))
         if self.matches_costs is None:
