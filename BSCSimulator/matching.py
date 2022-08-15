@@ -93,12 +93,13 @@ class MatchingArea:
         reqs_hist = self.pending_requests[:, 2].astype(np.int64)
         sum_reqs = reqs_hist.sum()
 
-        imm = 0
-        subst = 0
+        #imm = 0
+        #subst = 0
         major = self.antigens.major_mask
         minor = self.antigens.minor_mask
-        imm = immunogenicity(units_phen[:, 3:], reqs_phen[:, 3:], self.antigens.allo_risk)
-        subst = sum_of_substitutions(units_phen[:, 3:], reqs_phen[:, 3:], self.antigens.allo_risk)
+        if self.matching_rule != 'ABOD':
+            imm = immunogenicity(units_phen[:, minor], reqs_phen[:, minor], self.antigens.allo_risk[minor[3:]])
+            subst = sum_of_substitutions(units_phen[:, minor], reqs_phen[:, minor], self.antigens.allo_risk[minor[3:]])
         # usab_diff = opportunity_cost(units_phen[:, :3], reqs_phen[:, :3], False)
         usab_diff = major_antigen_substitution(units_phen[:, major], reqs_phen[:, major])
         fifo = fifo_discount(shelf_life + self.copy_of_inventory[:, 2] - self.current_date)[None, :]
@@ -145,16 +146,16 @@ class MatchingArea:
         times = np.full(len(di), self.current_date, np.int64)[:, None]
         reqs[: , 4] = _plan.sum(axis=1)
         matches = np.hstack((reqs[pj, 0:1], units[di, 0:1], times, reqs[pj, 1:2], units[di, 1:2]))
-        matches_opp_cost = usab_diff[_plan > 0][:, None]
-        matches_opp_cost_minor = subst[_plan > 0][:, None]
-        matches_imm_cost = imm[_plan > 0][:, None]
+        # matches_opp_cost = usab_diff[_plan > 0][:, None]
+        #matches_opp_cost_minor = subst[_plan > 0][:, None]
+        #matches_imm_cost = imm[_plan > 0][:, None]
         assert not np.any(_plan[abod_incompat_indices] > 0)
         # TODO: Make sure there are no ABOD incompatibilities
-        todays_matches_costs = np.hstack((matches_imm_cost, matches_opp_cost, matches_opp_cost_minor))
-        if self.matches_costs is None:
-            self.matches_costs = todays_matches_costs
-        else:
-            self.matches_costs = np.vstack((self.matches_costs, todays_matches_costs))
+        #todays_matches_costs = np.hstack((matches_imm_cost, matches_opp_cost, matches_opp_cost_minor))
+        #if self.matches_costs is None:
+        #    self.matches_costs = todays_matches_costs
+        #else:
+        #    self.matches_costs = np.vstack((self.matches_costs, todays_matches_costs))
 
         self._todays_matches = matches
         return matches
