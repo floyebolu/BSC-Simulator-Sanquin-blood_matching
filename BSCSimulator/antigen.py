@@ -26,6 +26,8 @@ class Antigens:
         self.matching_antigens = [a for a in self.antigen_index if a in rule]
         self.major_mask = [a in ['A', 'B', 'D'] for a in self.antigen_index]
         self.minor_mask = [a not in ['A', 'B', 'D'] and a in rule for a in self.antigen_index]
+        rh_kell = ('C', 'c', 'E', 'e', 'K')
+        self.rhkell_mask = [a in rh_kell for a in self.antigen_index ]
 
     def _setup_antigen_dict(self, antigens, antigen_order=DEFAULT_ANTIGEN_ORDER, length=DEFAULT_VECTOR_LENGTH):
         power = int(length - 1)

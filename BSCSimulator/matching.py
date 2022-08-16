@@ -109,6 +109,9 @@ class MatchingArea:
         antigen_compatibility = not_compatible(reqs[:, 1:2], units[:, 1][None, :], self.antigens.mask)
         # Minus 3 for ABD antigens
         abod_incompat_indices = antigen_compatibility >= 2 ** (self.antigens.vector_length - 3)
+        if self.matching_rule != 'ABOD':
+            abod_rh_kell_incompat_indices = antigen_compatibility >= 2 ** (self.antigens.vector_length - 8)
+            abod_incompat_indices = abod_rh_kell_incompat_indices
         incompat_indices = usab_diff < 0
         usab_diff[incompat_indices] = 0
         abod_incompat = np.zeros(usab_diff.shape)

@@ -1,0 +1,171 @@
+import json
+import time
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from scipy.stats import randint
+
+from BSCSimulator.inventory import Inventory
+from BSCSimulator.matching import MatchingArea
+from BSCSimulator.simulator import Simulation, SimulationManager
+from BSCSimulator.supply import Supply
+from BSCSimulator.antigen import Antigens
+from BSCSimulator.demand import Demand
+
+from BSCSimulator.util import ANTIGENS, population_phenotype
+
+
+def load_rule_sets(filename):
+    with open(filename) as f:
+        a = json.load(f)
+    return a
+
+
+def load_immunogenicity(filename='BSCSimulator/experiments/immunogenicity.tsv'):
+    df = pd.read_csv(filename, sep='\t')
+    return df
+
+
+# TODO: Update function to use new Simulation Manager and log metrics
+def exp1(rule='ABOD', seed=8204628):
+    matching_rules = load_rule_sets('BSCSimulator/experiments/matching_rules.json')['MATCHING_RULES']
+    matching_antigens = matching_rules[rule]['antigen_set']
+    donor_data = population_phenotype(ANTIGENS, 0.01)
+    patient_data = population_phenotype(ANTIGENS, 1.0)
+    data = (donor_data, patient_data)
+
+    # appointments = randint(33,34)
+    appointments = randint(4,5)
+    # units_per_appointment = randint(10,11)
+    units_per_appointment = randint(2,3)
+    # stock = randint(30_000,30_001) 
+    stock = randint(24,25)
+
+    antigens = Antigens(ANTIGENS, rule=matching_antigens)
+    df = load_immunogenicity()
+    antigens.allo_risk = df[antigens.antigen_index[3:]].to_numpy().flatten()
+
+    demand = Demand(antigens, patient_data, appointments, units_per_appointment, antigen_string=False)
+    supply = Supply(antigens, donor_data, stock, antigen_string=False)
+    matching = MatchingArea(algo='transport', antigens=antigens, matching_rule=rule)
+    inventory = Inventory(35)
+
+    tick = [demand, supply, matching, inventory]
+    rng = np.random.default_rng(seed)
+    sim = Simulation(None, antigens, demand, supply, matching, inventory, 0, 1, 0, tick, rng)
+    sim.simulate()
+    print(matching.matches_costs)
+    print(antigens.convert_to_full_symbols(matching.matches[:, 3]))
+    print()
+    print(antigens.convert_to_full_symbols(matching.matches[:, 4]))
+    return sim
+
+
+def exp2(rules, seed=0xBE_BAD_BAE):
+    start_time = time.time()
+    matching_rules = load_rule_sets('BSCSimulator/experiments/matching_rules.json')['MATCHING_RULES']
+    donor_data = population_phenotype(ANTIGENS, 0.01)
+    patient_data = population_phenotype(ANTIGENS, 1.0)
+    data = (donor_data, patient_data)
+    immuno = load_immunogenicity()
+
+
+    for rule in rules:
+        matching_antigens = matching_rules[rule]['antigen_set']
+
+        appointments = randint(33,34)
+        # appointments = randint(4,5)
+        units_per_appointment = randint(10,11)
+        # units_per_appointment = randint(2,3)
+        stock = randint(30_000,30_001) 
+        # stock = randint(24,25)
+
+        replications = 1_000
+
+        antigens = Antigens(ANTIGENS, rule=matching_antigens)
+        antigens.allo_risk = immuno[antigens.antigen_index[3:]].to_numpy().flatten()
+
+        demand = lambda: Demand(antigens, patient_data, appointments, units_per_appointment, antigen_string=False)
+        supply = lambda: Supply(antigens, donor_data, stock, antigen_string=False)
+        matching = lambda: MatchingArea(algo='transport', antigens=antigens, matching_rule=rule)
+        inventory = lambda: Inventory(35)
+
+        manager = SimulationManager(antigens, demand, supply, matching, inventory, 0, 1, 0, replications, seed)
+        manager.do_simulations()
+        manager.statistics()
+
+        #mismatches = pd.DataFrame(np.vstack(manager.mismatches), columns=ANTIGENS)
+        #allos = pd.DataFrame(np.vstack(manager.allo), columns=ANTIGENS[3:])
+        #subs = pd.DataFrame(np.vstack(manager.subs), columns=ANTIGENS)
+
+        pad = [0,0,0]
+        allo_padded = np.hstack(([pad,pad],np.vstack(manager.allo)))
+        short_padded = np.full((2,len(ANTIGENS)), np.array(manager.shorts)[:, None])
+
+        index = ['mismatch_avg', 'mismatch_stderr', 'allo_avg', 'allo_stderr', 'subs_avg', 'subs_stderr', 'short_avg', 'short_stderr']
+        stacked = np.vstack((*manager.mismatches, allo_padded, *manager.subs, short_padded ))
+        df = pd.DataFrame(stacked, columns=ANTIGENS, index=index)
+
+        file = 'out/experiments/exp2/20220815/' + rule + '_output.tsv'
+
+        df.to_csv(file, sep='\t')
+        
+        #with open(rule +'file.txt', mode='w') as file_object:
+        #    print(rule + '\n', file=file_object)
+        #    print(f'Mismatches: {mismatches}', file=file_object)
+        #    print(f'Alloimmunisations: {allos}', file=file_object)
+        #    print(f'Substituions: {subs}', file=file_object)
+        #    print(f'Shortages: {manager.shorts}', file=file_object)
+        end_time = time.time()
+        elapsed_mins = (end_time - start_time)/ 60
+
+        print(f'\nThe entire experiment took {elapsed_mins: .1f} minute(s).')
+
+        
+def exp2_figs():
+    abod_df = pd.read_csv('out/experiments/exp2_ABOD_output.tsv', sep='\t', index_col=0)
+    limited_df = pd.read_csv('out/experiments/exp2_Limited_output.tsv', sep='\t', index_col=0)
+    extended_df = pd.read_csv('out/experiments/exp2_Extended_output.tsv', sep='\t', index_col=0)
+
+    labels_mismatch = list(extended_df.columns)
+    labesl_allo = labels_mismatch[3:]
+    x1 = np.arange(len(labels_mismatch))
+    x2 = np.arange(len(labesl_allo))
+    width = 0.2
+
+    fig, ax = plt.subplots()
+    ax.bar(x1-width, abod_df.loc['mismatch_avg'].to_numpy(), width, label='ABOD', yerr=abod_df.loc['mismatch_stderr'].to_numpy())
+    ax.bar(x1, limited_df.loc['mismatch_avg'].to_numpy(), width, label='Limited', yerr=limited_df.loc['mismatch_stderr'].to_numpy())
+    ax.bar(x1+width, extended_df.loc['mismatch_avg'].to_numpy(), width, label='Extended', yerr=extended_df.loc['mismatch_stderr'].to_numpy())
+    ax.set_ylabel('Number of mismatches')
+    ax.set_title('Mismatches by antigen and matching rule')
+    ax.set_xticks(x1)
+    ax.set_xticklabels(labels_mismatch)
+    ax.legend()
+    fig.tight_layout()
+    plt.show()
+
+    fig, ax = plt.subplots(figsize=(15,10))
+    ax.bar(x1-width, abod_df.loc['subs_avg'].to_numpy(), width, label='ABOD', yerr=abod_df.loc['subs_stderr'].to_numpy())
+    ax.bar(x1, limited_df.loc['subs_avg'].to_numpy(), width, label='Limited', yerr=limited_df.loc['subs_stderr'].to_numpy())
+    ax.bar(x1+width, extended_df.loc['subs_avg'].to_numpy(), width, label='Extended', yerr=extended_df.loc['subs_stderr'].to_numpy())
+    ax.set_ylabel('Number of substitutions')
+    ax.set_title('Substitutions by antigen and matching rule')
+    ax.set_xticks(x1)
+    ax.set_xticklabels(labels_mismatch)
+    ax.legend()
+    fig.tight_layout()
+    plt.show()
+
+    fig, ax = plt.subplots(figsize=(15,10))
+    ax.bar(x2-width, abod_df.loc['allo_avg', labesl_allo].to_numpy(), width, label='ABOD', yerr=abod_df.loc['allo_stderr', labesl_allo].to_numpy())
+    ax.bar(x2, limited_df.loc['allo_avg', labesl_allo].to_numpy(), width, label='Limited', yerr=limited_df.loc['allo_stderr', labesl_allo].to_numpy())
+    ax.bar(x2+width, extended_df.loc['allo_avg', labesl_allo].to_numpy(), width, label='Extended', yerr=extended_df.loc['allo_stderr', labesl_allo].to_numpy())
+    ax.set_ylabel('Expected number of alloimmunisations')
+    ax.set_title('Expected alloimmunisations by antigen and matching rule')
+    ax.set_xticks(x2)
+    ax.set_xticklabels(labesl_allo)
+    ax.legend()
+    fig.tight_layout()
+    plt.show()

@@ -8,6 +8,7 @@ from . import Antigens, Demand, Supply
 from .matching import MatchingArea
 from .inventory import Inventory
 from .simulator import Simulation
+from .experiments import exp1, exp2
 
 
 RANDOM_SEED = 20220228
@@ -15,7 +16,11 @@ RANDOM_SEED = 20220228
 
 def main():
     # simple_simulation()
-    simulator_simple()
+    # simulator_simple()
+    # exp1()
+    exp2(['Limited', 'Extended'])
+    return
+
 
 
 def demand_setup_script():
