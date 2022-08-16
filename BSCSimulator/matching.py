@@ -2,7 +2,6 @@
 
 import numpy as np
 import ot
-from numba import jit
 
 from .antigen import Antigens, bnot, not_compatible
 from .metrics import fifo_discount, immunogenicity, major_antigen_substitution, sum_of_substitutions
@@ -74,11 +73,13 @@ class MatchingArea:
             ind = inv_index[avail_and_compat][:num_matched_units]
             matched_units = self.copy_of_inventory[avail_and_compat][:num_matched_units]
             free_inventory[ind] = False
-            matches.extend([[request[0], matched_unit[0], self.current_date, request[1], matched_unit[1]] for matched_unit in matched_units])
+            matches.extend(
+                [[request[0], matched_unit[0], self.current_date, request[1], matched_unit[1]] for matched_unit in
+                 matched_units])
         self._todays_matches = np.array(matches)
         return matches
 
-    #@jit(nopython=False)
+    # @jit(nopython=False)
     def transport_matching(self, shelf_life=35):
         matches = []
         if self.pending_requests.size == 0:
@@ -95,8 +96,8 @@ class MatchingArea:
         reqs_hist = self.pending_requests[:, 2].astype(np.int64)
         sum_reqs = reqs_hist.sum()
 
-        #imm = 0
-        #subst = 0
+        # imm = 0
+        # subst = 0
         major = self.antigens.major_mask
         minor = self.antigens.minor_mask
         if self.matching_rule != 'ABOD':
@@ -149,17 +150,17 @@ class MatchingArea:
         pj = i_match // num_units
 
         times = np.full(len(di), self.current_date, np.int64)[:, None]
-        reqs[: , 4] = _plan.sum(axis=1)
+        reqs[:, 4] = _plan.sum(axis=1)
         matches = np.hstack((reqs[pj, 0:1], units[di, 0:1], times, reqs[pj, 1:2], units[di, 1:2]))
         # matches_opp_cost = usab_diff[_plan > 0][:, None]
-        #matches_opp_cost_minor = subst[_plan > 0][:, None]
-        #matches_imm_cost = imm[_plan > 0][:, None]
+        # matches_opp_cost_minor = subst[_plan > 0][:, None]
+        # matches_imm_cost = imm[_plan > 0][:, None]
         assert not np.any(_plan[abod_incompat_indices] > 0)
         # TODO: Make sure there are no ABOD incompatibilities
-        #todays_matches_costs = np.hstack((matches_imm_cost, matches_opp_cost, matches_opp_cost_minor))
-        #if self.matches_costs is None:
+        # todays_matches_costs = np.hstack((matches_imm_cost, matches_opp_cost, matches_opp_cost_minor))
+        # if self.matches_costs is None:
         #    self.matches_costs = todays_matches_costs
-        #else:
+        # else:
         #    self.matches_costs = np.vstack((self.matches_costs, todays_matches_costs))
 
         self._todays_matches = matches
@@ -182,7 +183,7 @@ class MatchingArea:
         return mismatched
 
     def measure_cumulative_alloimmunisation(self, mismatched):
-        cum_alloimmunisations = mismatched[: , 3:].sum(axis=0) * self.antigens.allo_risk
+        cum_alloimmunisations = mismatched[:, 3:].sum(axis=0) * self.antigens.allo_risk
         return cum_alloimmunisations
 
     def measure_substitutions(self, demand_phens, supply_phens):

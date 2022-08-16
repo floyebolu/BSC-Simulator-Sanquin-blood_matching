@@ -4,14 +4,12 @@ from typing import List, Union
 import numpy as np
 import pandas as pd
 
-
 DEFAULT_ANTIGEN_ORDER = ('A', 'B', 'D', 'C', 'c', 'E', 'e', 'K', 'k', 'Fya', 'Fyb')
 
 DEFAULT_VECTOR_LENGTH = 2 ** 5
 
 
 class Antigens:
-
     population_frequencies = None
 
     def __init__(self, antigens: List, antigen_order=None, alloimmunisation_risk=None, rule=None) -> None:
@@ -27,7 +25,7 @@ class Antigens:
         self.major_mask = [a in ['A', 'B', 'D'] for a in self.antigen_index]
         self.minor_mask = [a not in ['A', 'B', 'D'] and a in rule for a in self.antigen_index]
         rh_kell = ('C', 'c', 'E', 'e', 'K')
-        self.rhkell_mask = [a in rh_kell for a in self.antigen_index ]
+        self.rhkell_mask = [a in rh_kell for a in self.antigen_index]
 
     def _setup_antigen_dict(self, antigens, antigen_order=DEFAULT_ANTIGEN_ORDER, length=DEFAULT_VECTOR_LENGTH):
         power = int(length - 1)
@@ -72,7 +70,7 @@ class Antigens:
         for person in symbols:
             abod = ''
             a_or_b = False
-            if 'A+' in person :
+            if 'A+' in person:
                 person.remove('A+')
                 abod += 'A'
                 a_or_b = True
@@ -98,20 +96,20 @@ class Antigens:
         ant_pos_template = np.vstack((ant_pos_template,) * num_phens)
         ant_neg_template = np.vstack((ant_neg_template,) * num_phens)
         symbols = np.full(array.shape, '', np.dtype(('U', 6)))
-        symbols[array==1] = ant_pos_template[array==1]
-        symbols[array==0] = ant_neg_template[array==0]
+        symbols[array == 1] = ant_pos_template[array == 1]
+        symbols[array == 0] = ant_neg_template[array == 0]
         if not abo:
             return symbols
         abd_symbols = np.full((array.shape[0], 3), '', np.dtype(('U', 6)))
         abd_template = np.vstack((['A', 'B'],) * num_phens)
         dpos_template = np.full((num_phens, 1), '+', np.dtype(('U', 6)))
         dneg_template = np.full((num_phens, 1), '-', np.dtype(('U', 6)))
-        abd_symbols[:,:2][array[:,:2]==1] = abd_template[array[:,:2]==1]
-        abd_symbols[:, 2:][array[:, 2:3]==1] = dpos_template[array[:, 2:3]==1]
-        abd_symbols[:, 2:][array[:, 2:3]==0] = dneg_template[array[:, 2:3]==0]
+        abd_symbols[:, :2][array[:, :2] == 1] = abd_template[array[:, :2] == 1]
+        abd_symbols[:, 2:][array[:, 2:3] == 1] = dpos_template[array[:, 2:3] == 1]
+        abd_symbols[:, 2:][array[:, 2:3] == 0] = dneg_template[array[:, 2:3] == 0]
         abd_symbols = np.char.add(np.char.add(abd_symbols[:, 0:1], abd_symbols[:, 1:2]), abd_symbols[:, 2:3])
-        abd_symbols[abd_symbols=='+'] = 'O+'
-        abd_symbols[abd_symbols=='-'] = 'O-'
+        abd_symbols[abd_symbols == '+'] = 'O+'
+        abd_symbols[abd_symbols == '-'] = 'O-'
         symbols = np.hstack((abd_symbols, symbols[:, 3:]))
         return symbols
 
@@ -129,7 +127,7 @@ def binarray(a: int, w: int = 8):
 def count_set_bits(n: int):
     count = 0
     while (n):
-        n &= (n-1)
+        n &= (n - 1)
         count += 1
     return count
 

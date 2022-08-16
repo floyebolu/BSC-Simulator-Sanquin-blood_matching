@@ -4,7 +4,8 @@ from tqdm import tqdm
 
 class SimulationManager:
 
-    def __init__(self, antigens, demand, supply, matching, inventory, warm_up, horizon, cool_down, replications: int = 100, seed=0xBADBEEF) -> None:
+    def __init__(self, antigens, demand, supply, matching, inventory, warm_up, horizon, cool_down,
+                 replications: int = 100, seed=0xBADBEEF) -> None:
         self.n = replications
         self.antigens = antigens
         self.demand = demand
@@ -44,10 +45,10 @@ class SimulationManager:
             allo.append(a)
             subs.append(s)
             shorts.append(sh)
-        self.mismatches = np.mean(mismatch, axis=0), np.std(mismatch, axis=0)/np.sqrt(self.n)
-        self.allo = np.mean(allo, axis=0), np.std(allo, axis=0)/np.sqrt(self.n)
-        self.subs = np.mean(subs, axis=0), np.std(subs, axis=0)/np.sqrt(self.n)
-        self.shorts = np.mean(shorts), np.std(shorts)/np.sqrt(self.n)
+        self.mismatches = np.mean(mismatch, axis=0), np.std(mismatch, axis=0) / np.sqrt(self.n)
+        self.allo = np.mean(allo, axis=0), np.std(allo, axis=0) / np.sqrt(self.n)
+        self.subs = np.mean(subs, axis=0), np.std(subs, axis=0) / np.sqrt(self.n)
+        self.shorts = np.mean(shorts), np.std(shorts) / np.sqrt(self.n)
 
 
 class Simulation:
@@ -84,12 +85,11 @@ class Simulation:
             self.matching.track_unmatched_requests()
             self.inventory.remove_expired_units()
 
-
     def tick(self):
         self.time += 1
         for clock in self.clocks:
             clock.tick()
-    
+
     def final_statistics(self):
         """
         Uses historical matches to measure mismatches, alloimmunisations, and substituions.

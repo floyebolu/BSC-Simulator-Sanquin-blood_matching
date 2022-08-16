@@ -1,8 +1,4 @@
-import os
-
 import numpy as np
-import pandas as pd
-from numba import jit
 
 
 class Demand:
@@ -23,10 +19,10 @@ class Demand:
     def tick(self):
         self.current_date += 1
 
-    #@jit(nopython=False)
+    # @jit(nopython=False)
     def _demand(self, rng=None, units=None) -> np.ndarray:
-        #choices = self.data.iloc[:, 0]
-        #probabilities = self.data.iloc[:, 1]
+        # choices = self.data.iloc[:, 0]
+        # probabilities = self.data.iloc[:, 1]
         choices = self._demand_choices
         probabilities = self._demand_probabilities
         rng = np.random if rng is None else rng
@@ -47,7 +43,8 @@ class Demand:
         if self.antigen_string:
             # TODO: Needs to also generate number of units needed per request
             result = ((self._request_id_ticker + i, self.antigens.convert_to_int(self._demand(rng),
-                      base='pos'), self.current_date) for i in range(num_requests))
+                                                                                 base='pos'), self.current_date) for i
+                      in range(num_requests))
         else:
             result = ((self._request_id_ticker + i, *self._demand(rng), self.current_date) for i in range(num_requests))
         result = tuple(result)
@@ -55,7 +52,7 @@ class Demand:
         self._add_to_total_demand(result)
         return result
 
-    #@jit(nopython=False)
+    # @jit(nopython=False)
     def _add_to_total_demand(self, demands):
         demands = np.atleast_2d(demands)
         if demands.shape[1] == 3:

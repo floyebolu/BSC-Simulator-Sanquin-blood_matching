@@ -1,7 +1,5 @@
 import numpy as np
-import pandas as pd
 from numpy.typing import ArrayLike
-
 
 DEFAULT_SHELF_LIFE = 35
 

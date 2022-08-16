@@ -23,7 +23,6 @@ def phenotype_usability(supply, demand):
     return usability
 
 
-
 def receivability(supply, demand):
     assert len(supply.shape) == 2
     receivability_norm = supply.size
@@ -110,7 +109,7 @@ if __name__ == "__main__":
     print(f'\nSubstitutions normalised:\n{S}')
 
     Imm = immunogenicity(supply, demand, np.array([2, 1, 5, 8]))
-    print(f'\nImmunogenicity normalised:\n{Imm[:4,:4]}')
+    print(f'\nImmunogenicity normalised:\n{Imm[:4, :4]}')
 
     Fsj = usability(demand, demand)
     print(f'\nUsability of demanded units:\n{Fsj}')

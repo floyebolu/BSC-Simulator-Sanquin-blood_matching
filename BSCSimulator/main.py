@@ -5,10 +5,10 @@ import pandas as pd
 from scipy.stats import poisson
 
 from . import Antigens, Demand, Supply
-from .matching import MatchingArea
-from .inventory import Inventory
-from .simulator import Simulation
 from .experiments import exp1, exp2
+from .inventory import Inventory
+from .matching import MatchingArea
+from .simulator import Simulation
 
 
 RANDOM_SEED = 20220228
@@ -20,7 +20,6 @@ def main():
     # exp1()
     exp2(['Limited', 'Extended'])
     return
-
 
 
 def demand_setup_script():
