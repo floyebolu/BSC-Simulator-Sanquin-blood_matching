@@ -26,7 +26,6 @@ def load_immunogenicity(filename='BSCSimulator/experiments/immunogenicity.tsv'):
     return df
 
 
-# TODO: Update function to use new Simulation Manager and log metrics
 def exp1(rule='ABOD', seed=8204628):
     matching_rules = load_rule_sets('BSCSimulator/experiments/matching_rules.json')['MATCHING_RULES']
     matching_antigens = matching_rules[rule]['antigen_set']

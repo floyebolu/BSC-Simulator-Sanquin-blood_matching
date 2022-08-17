@@ -13,7 +13,6 @@ class Supply:
         self.total_donated_units = 0
         self._supply_choices = self.data.iloc[:, 0].to_numpy()
         self._supply_probabilities = self.data.iloc[:, 1].to_numpy()
-        # TODO: track how much supply has been generated/keep table of all units created
 
     def tick(self):
         self.current_date += 1
