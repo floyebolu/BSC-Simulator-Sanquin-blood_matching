@@ -18,7 +18,8 @@ def main():
     # simple_simulation()
     # simulator_simple()
     # exp1()
-    exp2(['Limited', 'Extended'])
+    # exp2(['Limited', 'Extended'])
+    exp3(['Extended'])
     return
 
 
