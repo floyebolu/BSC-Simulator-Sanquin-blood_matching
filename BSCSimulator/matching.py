@@ -127,13 +127,13 @@ class MatchingArea:
         # Need to force matcher to give a dummy unit in that case.
         # Do this by adding dummy units even when supply > demand
         # Let's say a buffer of 15% of demand
-        buff = int(np.ceil(sum_reqs * 0.15))
-        dummy_units = np.full(num_reqs, 1e30)
+        buff = int(np.ceil(sum_reqs * 1.01))
+        dummy_units = np.full(num_reqs, 1e16)
         cost_matrix = np.hstack((cost_matrix, dummy_units[:, None]))
         units_hist = np.append(units_hist, buff)
         sum_units = num_units + buff
         if sum_reqs > sum_units:
-            dummy_units = np.full(num_reqs, 1e30)
+            dummy_units = np.full(num_reqs, 1e16)
             cost_matrix = np.hstack((cost_matrix, dummy_units[:, None]))
             units_hist = np.append(units_hist, sum_reqs - sum_units)
         elif sum_units > sum_reqs:
@@ -141,7 +141,7 @@ class MatchingArea:
             cost_matrix = np.vstack((cost_matrix, dummy_reqs))
             reqs_hist = np.append(reqs_hist, sum_units - sum_reqs)
 
-        plan = ot.emd(units_hist, reqs_hist, cost_matrix.T)
+        plan = ot.emd(units_hist, reqs_hist, cost_matrix.T, numItermax=1_000_000)
 
         _plan = plan[:num_units, :num_reqs].T
         i = np.arange(_plan.size).reshape(_plan.shape)
