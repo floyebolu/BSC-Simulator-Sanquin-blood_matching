@@ -176,3 +176,81 @@ def exp2_figs():
     ax.legend()
     fig.tight_layout()
     plt.show()
+
+
+def exp3(rules, seed=0xBE_BAD_BAE):
+    start_time = time.time()
+    matching_rules = load_rule_sets('BSCSimulator/experiments/matching_rules.json')['MATCHING_RULES']
+    donor_data = population_phenotype(ANTIGENS, 0.01)
+    patient_data = population_phenotype(ANTIGENS, 1.0)
+    data = (donor_data, patient_data)
+    immuno = load_immunogenicity()
+
+    for rule in rules:
+       matching_antigens = matching_rules[rule]['antigen_set']
+
+       appointments = randint(33, 34)
+       # appointments = randint(4,5)
+       units_per_appointment = randint(10, 11)
+       # units_per_appointment = randint(2,3)
+       stock = randint(350, 351)
+       # stock = randint(24,25)
+
+       warm_up = 0
+       horizon = 180
+       cool_down = 0
+
+       replications = 2
+
+       antigens = Antigens(ANTIGENS, rule=matching_antigens)
+       antigens.allo_risk = immuno[antigens.antigen_index[3:]].to_numpy().flatten()
+
+       #demand = creator(Demand, antigens, patient_data, appointments, units_per_appointment, antigen_string=False)
+       #supply = creator(Supply, antigens, donor_data, stock, antigen_string=False)
+       #matching = creator(MatchingArea, algo='transport', antigens=antigens, matching_rule=rule)
+       #inventory = creator(Inventory, 35, 30_000)
+       demand = lambda: Demand(antigens, patient_data, appointments, units_per_appointment, antigen_string=False)
+       supply = lambda: Supply(antigens, donor_data, stock, antigen_string=False)
+       matching = lambda: MatchingArea(algo='transport', antigens=antigens, matching_rule=rule)
+       inventory = lambda: Inventory(35, 30_000)
+
+       manager = SimulationManager(antigens, demand, supply, matching, inventory, warm_up, horizon, cool_down, replications, seed)
+       manager.do_simulations()
+       #manager.do_simulations_parallel(5)
+       manager.statistics()
+
+       # mismatches = pd.DataFrame(np.vstack(manager.mismatches), columns=ANTIGENS)
+       # allos = pd.DataFrame(np.vstack(manager.allo), columns=ANTIGENS[3:])
+       # subs = pd.DataFrame(np.vstack(manager.subs), columns=ANTIGENS)
+
+       pad = [0, 0, 0]
+       allo_padded = np.hstack(([pad, pad], np.vstack(manager.allo)))
+       short_padded = np.full((2, len(ANTIGENS)), np.array(manager.shorts)[:, None])
+
+       index = ['mismatch_avg', 'mismatch_stderr', 'allo_avg', 'allo_stderr', 'subs_avg', 'subs_stderr', 'short_avg',
+              'short_stderr']
+       stacked = np.vstack((*manager.mismatches, allo_padded, *manager.subs, short_padded))
+       df = pd.DataFrame(stacked, columns=ANTIGENS, index=index)
+
+       file = 'out/experiments/exp2/20220815/' + rule + '_output.tsv'
+
+       # df.to_csv(file, sep='\t')
+
+       # with open(rule +'file.txt', mode='w') as file_object:
+       #    print(rule + '\n', file=file_object)
+       #    print(f'Mismatches: {mismatches}', file=file_object)
+       #    print(f'Alloimmunisations: {allos}', file=file_object)
+       #    print(f'Substituions: {subs}', file=file_object)
+       #    print(f'Shortages: {manager.shorts}', file=file_object)
+       end_time = time.time()
+       elapsed_mins = (end_time - start_time) / 60
+
+       print(f'\nThe entire experiment took {elapsed_mins: .1f} minute(s).')
+
+
+def creator(constructor, *args, **kwargs):
+       
+       def constructor_func():
+              return constructor(*args, **kwargs)
+       
+       return constructor_func

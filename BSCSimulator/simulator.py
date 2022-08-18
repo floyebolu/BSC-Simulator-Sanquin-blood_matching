@@ -1,3 +1,4 @@
+from multiprocess import Pool
 import numpy as np
 from tqdm import tqdm
 
@@ -33,6 +34,26 @@ class SimulationManager:
             self.simulations.append(sim)
         return self.simulations
 
+    def do_simulations_parallel(self, workers):
+        _seed = self.seed
+        _to_simulate = []
+        for i in range(self.n):
+            if i != 0:
+                _seed = (_seed + 1) * 7
+            self.seeds.append(_seed)
+            rng = np.random.default_rng(_seed)
+            clocks = [self.demand(), self.supply(), self.matching(), self.inventory()]
+            timing = [self.warm_up, self.horizon, self.cool_down]
+            sim = Simulation(self, self.antigens, *clocks, *timing, clocks, rng)
+            _to_simulate.append(sim)
+        
+        p = Pool(workers)
+        _simulated = p.map(simulate, _to_simulate, 2)
+        self.simulations = _simulated
+        
+        return self.simulations
+
+
     def statistics(self):
         mismatch = []
         allo = []
@@ -49,6 +70,11 @@ class SimulationManager:
         self.allo = np.mean(allo, axis=0), np.std(allo, axis=0) / np.sqrt(self.n)
         self.subs = np.mean(subs, axis=0), np.std(subs, axis=0) / np.sqrt(self.n)
         self.shorts = np.mean(shorts), np.std(shorts) / np.sqrt(self.n)
+
+
+def simulate(sim):
+    sim.simulate()
+    return sim
 
 
 class Simulation:

@@ -5,7 +5,7 @@ import pandas as pd
 from scipy.stats import poisson
 
 from . import Antigens, Demand, Supply
-from .experiments import exp1, exp2
+from .experiments import exp1, exp2, exp3
 from .inventory import Inventory
 from .matching import MatchingArea
 from .simulator import Simulation
