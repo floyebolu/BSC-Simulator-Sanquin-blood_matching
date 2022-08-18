@@ -5,6 +5,7 @@
 venv/
 env/
 env
+.python-version
 # Test Caches
 __pycache__
 .pytest_cache/
