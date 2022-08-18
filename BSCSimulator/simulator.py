@@ -60,7 +60,6 @@ class Simulation:
         self.horizon = horizon
         self.cool_down = cool_down
         self.rng = rng if rng is not None else np.random.default_rng()
-        self.manager = manager
         self.antigens = antigens
         self.demand = demand
         self.supply = supply
@@ -72,6 +71,8 @@ class Simulation:
     def simulate(self):
         while self.time < self.horizon:
             self.tick()
+            if self.time == 1:
+                self.inventory.initialise_inventory(self.supply.supply, self.rng)
             donated_units = self.supply.supply(rng=self.rng)
             self.inventory.add_to_store(donated_units)
             if self.warm_up < self.time <= (self.horizon - self.cool_down):
