@@ -18,13 +18,13 @@ class Supply:
         self.current_date += 1
 
     # @jit
-    def _supply(self, rng=None) -> np.ndarray:
+    def _supply(self, rng=None, units=1) -> np.ndarray:
         # choices = self.data.iloc[:, 0]
         # probabilities = self.data.iloc[:, 1]
         choices = self._supply_choices
         probabilities = self._supply_probabilities
         rng = np.random if rng is None else rng
-        result = rng.choice(choices, p=probabilities)
+        result = rng.choice(choices, p=probabilities, size=units)
         return np.array(result)
 
     def supply(self, num_units=None, rng=None):
@@ -33,14 +33,12 @@ class Supply:
         elif num_units is None and self.num_units_dist is not None:
             num_units = self.num_units_dist.rvs(random_state=rng)
 
-        if self.antigen_string:
-            result = (
-                (self._unit_id_ticker + i, self.antigens.convert_to_int(self._supply(rng), base='neg'),
-                 self.current_date)
-                for i in range(num_units))
-        else:
-            result = ((self._unit_id_ticker + i, self._supply(rng), self.current_date) for i in range(num_units))
-        result = tuple(result)
+        phenos = self._supply(rng, num_units)[:, None]
+        ids = np.arange(self._unit_id_ticker, self._unit_id_ticker + num_units)[:, None]
+        times = np.full(num_units, self.current_date, dtype=int)[:, None]
+        result = np.hstack((ids, phenos, times))
+        #result = ((self._unit_id_ticker + i, self._supply(rng), self.current_date) for i in range(num_units))
+        #result = tuple(result)
         self._unit_id_ticker += num_units
         self._add_to_total_supply(result)
         return result
