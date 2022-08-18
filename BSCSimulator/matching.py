@@ -35,7 +35,7 @@ class MatchingArea:
     def remove_matched_requests(self):
         # TODO: Parameterize whether partially satisfied requests are removed.
         # Currently they are removed if at least a unit of blood supplied
-        i = self.pending_requests[:, 4] == 0
+        i = self.pending_requests[:, 4] < 0
         self.pending_requests = self.pending_requests[i]
 
     def get_inventory(self, inventory):
