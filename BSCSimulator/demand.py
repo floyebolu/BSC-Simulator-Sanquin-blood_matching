@@ -3,7 +3,7 @@ import numpy as np
 
 class Demand:
 
-    def __init__(self, antigens=None, data=None, num_requests_rv=None, num_units_rv=None, antigen_string=True):
+    def __init__(self, antigens=None, data=None, num_requests_rv=None, num_units_rv=None, antigen_string=True, dummy_data=None, dummy_extra_demand=0):
         self.antigens = antigens
         self.data = data
         self.current_date = 0
@@ -14,6 +14,7 @@ class Demand:
         self.total_requested_units = 0
         self._demand_choices = self.data.iloc[:, 0].to_numpy()
         self._demand_probabilities = self.data.iloc[:, 1].to_numpy()
+        self.dummy_demand = self._setup_dummy_demand(dummy_data, dummy_extra_demand)
 
     def tick(self):
         self.current_date += 1
@@ -49,6 +50,7 @@ class Demand:
         result = tuple(result)
         self._request_id_ticker += num_requests
         self._add_to_total_demand(result)
+        result = self._inject_dummy_demand(result)
         return result
 
     # @jit(nopython=False)
@@ -59,6 +61,23 @@ class Demand:
         elif demands.shape[1] == 4:
             units = demands[:, 2].sum()
         self.total_requested_units += units
+
+    def _setup_dummy_demand(self, data, sum_demand):
+        if data is None or sum_demand < 1:
+            return None
+        units = np.round(data.iloc[:, 1].to_numpy() * sum_demand).astype(int)
+        phens = data.iloc[:, 0].to_numpy()
+        ids = np.full((len(data),1), -1, dtype=int)
+        times = ids + 2
+        result = np.hstack((ids, phens[:,None], units[:, None], times))
+        return result
+
+    def _inject_dummy_demand(self, generated_demand):
+        if self.dummy_demand is None:
+            return generated_demand
+        self.dummy_demand[:, 3] = self.current_date
+        result = np.vstack((np.atleast_2d(result), self.dummy_demand))
+        return result
 
 
 if __name__ == '__main__':
