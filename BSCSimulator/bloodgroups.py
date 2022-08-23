@@ -4,12 +4,18 @@ import numpy as np
 ANTIGENS = ["A", "B", "D", "C", "c", "E", "e", "K", "k", "Fya", "Fyb", "Jka", "Jkb", "M", "N", "S", "s"]
 
 
-def antigen_distribution():
+def antigen_distribution(donor=False):
     #               A  B  Whi    Bla
     AB = np.array([[0, 0, 0.440, 0.490],
                    [1, 0, 0.430, 0.200],
                    [0, 1, 0.090, 0.270],
                    [1, 1, 0.040, 0.040]])
+
+    #                   A  B  Whi    Bla
+    AB_don = np.array([[0, 0, 0.471, 0.521],
+                       [1, 0, 0.404, 0.174],
+                       [0, 1, 0.091, 0.271],
+                       [1, 1, 0.034, 0.034]])
 
     #               D  C  c  E  e  Whi   Bla
     Rh = np.array([[0, 1, 0, 1, 0, 0.000, 0.000],  # D- c- e-
@@ -65,15 +71,17 @@ def antigen_distribution():
                     [1,  1,  1,  1, 0.240, 0.130]])
 
     antigens = [AB, Rh, K, Fy, Jk, MNS]
+    if donor:
+        antigens = [AB_don, Rh, K, Fy, Jk, MNS]
     #       for i in range(0,len(antigens)):
     #           antigens[i][:,-2:-1] = np.dot(antigens[i][:,-2:], self.pop_dist)
     #           antigens[i] = np.delete(antigens[i],-1, axis=1)
     return antigens
 
 
-def bloodgroup_frequency(antigens_incl, pop_dist):
+def bloodgroup_frequency(antigens_incl, pop_dist, donor=False):
 
-    antigens = antigen_distribution()
+    antigens = antigen_distribution(donor=donor)
     bg_systems = np.array([0, 0, 1, 1, 1, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 5, 5])
     systems_incl = np.unique(bg_systems[antigens_incl])
 

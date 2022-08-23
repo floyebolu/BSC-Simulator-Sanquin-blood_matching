@@ -12,7 +12,7 @@ from BSCSimulator.inventory import Inventory
 from BSCSimulator.matching import MatchingArea
 from BSCSimulator.simulator import Simulation, SimulationManager
 from BSCSimulator.supply import Supply
-from BSCSimulator.util import ANTIGENS, population_phenotype
+from BSCSimulator.util import ANTIGENS, list_of_permutations, pad_abd_phenotypes, population_phenotype
 
 
 def load_rule_sets(filename):
@@ -181,7 +181,7 @@ def exp2_figs():
 def exp3(rules, seed=0xBE_BAD_BAE):
     start_time = time.time()
     matching_rules = load_rule_sets('BSCSimulator/experiments/matching_rules.json')['MATCHING_RULES']
-    donor_data = population_phenotype(ANTIGENS, 0.01)
+    donor_data = population_phenotype(ANTIGENS, 0.01, donor=True)
     patient_data = population_phenotype(ANTIGENS, 1.0)
     data = (donor_data, patient_data)
     immuno = load_immunogenicity()
