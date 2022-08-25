@@ -170,6 +170,11 @@ class MatchingArea:
             self.matches = np.vstack((self.matches, self._todays_matches))
         return self.matches
 
+    def warmup_clear(self):
+        self.matches = np.empty((0, 5), dtype=int)  # ID demand, supply, date, type demand, supply
+        self.pending_requests = np.empty(shape=(0, 5), dtype=int)  # 5th column = matched or not
+        self.immediately_unmet_requests = np.empty(shape=(0, 6), dtype=int)
+
     def push_update_to_inventory(self, inventory):
         if self._todays_matches.size <= 0:
             return
