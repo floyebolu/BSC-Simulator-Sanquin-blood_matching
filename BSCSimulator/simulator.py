@@ -59,17 +59,23 @@ class SimulationManager:
         allo = []
         subs = []
         shorts = []
+        stocks = 0
+        abo_cm = []
         for sim in self.simulations:
             sim.final_statistics()
-            m, a, s, sh = sim.stats
+            m, a, s, sh, st, cm = sim.stats
             mismatch.append(m)
             allo.append(a)
             subs.append(s)
             shorts.append(sh)
+            stocks += st
+            abo_cm.append(cm)
         self.mismatches = np.mean(mismatch, axis=0), np.std(mismatch, axis=0) / np.sqrt(self.n)
         self.allo = np.mean(allo, axis=0), np.std(allo, axis=0) / np.sqrt(self.n)
         self.subs = np.mean(subs, axis=0), np.std(subs, axis=0) / np.sqrt(self.n)
         self.shorts = np.mean(shorts), np.std(shorts) / np.sqrt(self.n)
+        self.stocks = stocks/self.n
+        self.abo_cm = np.mean(abo_cm, axis=0), np.std(abo_cm, axis=0) / np.sqrt(self.n)
 
 
 def simulate(sim):
@@ -115,6 +121,7 @@ class Simulation:
                 self.matching.warmup_clear()
             self.matching.track_unmatched_requests()
             self.inventory.remove_expired_units()
+        # print('.')
 
     def tick(self):
         self.time += 1
@@ -130,5 +137,8 @@ class Simulation:
         mismatches = self.matching.measure_mismatches(matched_demand, matched_supply)
         cum_allo = self.matching.measure_cumulative_alloimmunisation(mismatches)
         substitutions = self.matching.measure_substitutions(matched_demand, matched_supply)
-        shortages = self.demand.total_requested_units - len(self.matching.matches)
-        self.stats = mismatches.mean(axis=0), cum_allo, substitutions.mean(axis=0), shortages
+        shortages = self.demand.total_requested_units - self.matching.num_matches
+        stocks = np.array(self.matching.stock_levels)
+        abo_cm = self.matching.abo_cm_counts
+        self.stats = mismatches.mean(axis=0), cum_allo, substitutions.mean(axis=0), shortages, stocks, abo_cm
+        # print(f'SCD shortage is {self.matching.scd_shortages}.\n')

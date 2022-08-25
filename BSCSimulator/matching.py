@@ -20,6 +20,10 @@ class MatchingArea:
         self._todays_matches = None
         self.matches_costs = None
         self.immediately_unmet_requests = np.empty(shape=(0, 6), dtype=int)
+        self.num_matches = 0
+        self.abo_cm_combos = None
+        self.abo_cm_counts = 0
+        self.scd_shortages = 0
 
     def tick(self):
         self.current_date += 1
@@ -96,6 +100,8 @@ class MatchingArea:
         reqs_hist = self.pending_requests[:, 2].astype(np.int64)
         sum_reqs = reqs_hist.sum()
 
+        # ABOD stock levels over time horizon
+        self._measure_stock_levels(units_phen[:, :3])
         # imm = 0
         # subst = 0
         major = self.antigens.major_mask
@@ -162,12 +168,22 @@ class MatchingArea:
         # else:
         #    self.matches_costs = np.vstack((self.matches_costs, todays_matches_costs))
 
+        #Measure crossmatching
+        self._measure_abod_crossmatch(di, pj, units_phen, reqs_phen)
+
         self._todays_matches = matches
         return matches
 
-    def update_matches(self):
+    def update_matches(self, remove_dummy_demand=True):
+        self.num_matches += len(self._todays_matches)
         if self._todays_matches.size > 0:
-            self.matches = np.vstack((self.matches, self._todays_matches))
+            _todays_matches = self._todays_matches
+            if remove_dummy_demand:
+                _todays_matches = self._todays_matches[self._todays_matches[:, 0] >= 0]
+            self.matches = np.vstack((self.matches, _todays_matches))
+            self.scd_shortages += 330 - len(_todays_matches)
+        else:
+            self.scd_shortages += 330
         return self.matches
 
     def warmup_clear(self):
@@ -195,3 +211,30 @@ class MatchingArea:
     def measure_substitutions(self, demand_phens, supply_phens):
         subs = supply_phens < demand_phens
         return subs
+
+    def _measure_stock_levels(self, units_phen):
+        if self.current_date <= 1:
+            self.stock_levels = []
+        phens = np.array([[1,0,1],[1,0,0],[0,1,1],[0,1,0],[1,1,1],[1,1,0],[0,0,1],[0,0,0]])
+        stocks = [(units_phen==phen).all(axis=1).sum() for phen in phens]
+        self.stock_levels.append(stocks)
+
+    def _measure_abod_crossmatch(self, i, j, units_phen, reqs_phen):
+        from BSCSimulator.util import list_of_permutations
+        
+        dons = units_phen[i, :3]
+        pats = reqs_phen[j, :3]
+        phens_joined = np.hstack((dons, pats))
+        if self.abo_cm_combos is None:
+            combs = np.array(list_of_permutations([(0,1)]*6))
+            self.abo_cm_combos = combs
+        else:
+            combs = self.abo_cm_combos
+        cm_count = np.zeros(len(combs))
+        unique, counts = np.unique(phens_joined, axis=0, return_counts=True)
+        for i, u in enumerate(unique):
+            cm_count[(combs==u).all(axis=1)] += counts[i]
+        self.abo_cm_counts += cm_count
+
+
+

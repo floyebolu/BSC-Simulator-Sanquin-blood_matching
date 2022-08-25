@@ -50,7 +50,7 @@ class Demand:
         result = tuple(result)
         self._request_id_ticker += num_requests
         self._add_to_total_demand(result)
-        result = self._inject_dummy_demand(result)
+        result = self._inject_dummy_demand(result, True)
         return result
 
     # @jit(nopython=False)
