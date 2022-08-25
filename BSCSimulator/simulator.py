@@ -29,7 +29,7 @@ class SimulationManager:
             rng = np.random.default_rng(_seed)
             clocks = [self.demand(), self.supply(), self.matching(), self.inventory()]
             timing = [self.warm_up, self.horizon, self.cool_down]
-            sim = Simulation(self, self.antigens, *clocks, *timing, clocks, rng)
+            sim = Simulation(self.antigens, *clocks, *timing, clocks, rng)
             sim.simulate()
             self.simulations.append(sim)
         return self.simulations
@@ -44,7 +44,7 @@ class SimulationManager:
             rng = np.random.default_rng(_seed)
             clocks = [self.demand(), self.supply(), self.matching(), self.inventory()]
             timing = [self.warm_up, self.horizon, self.cool_down]
-            sim = Simulation(self, self.antigens, *clocks, *timing, clocks, rng)
+            sim = Simulation(self.antigens, *clocks, *timing, clocks, rng)
             _to_simulate.append(sim)
         
         p = Pool(workers)
@@ -79,7 +79,7 @@ def simulate(sim):
 
 class Simulation:
 
-    def __init__(self, manager, antigens, demand, supply, matching, inventory, warm_up, horizon, cool_down,
+    def __init__(self, antigens, demand, supply, matching, inventory, warm_up, horizon, cool_down,
                  clocks=None, rng=None) -> None:
         self.clocks = clocks if clocks is not None else [demand, supply, matching, inventory]
         self.warm_up = warm_up
