@@ -72,11 +72,12 @@ class Demand:
         result = np.hstack((ids, phens[:,None], units[:, None], times))
         return result
 
-    def _inject_dummy_demand(self, generated_demand):
+    def _inject_dummy_demand(self, generated_demand, add_to_tot_demand=False):
         if self.dummy_demand is None:
             return generated_demand
         self.dummy_demand[:, 3] = self.current_date
-        result = np.vstack((np.atleast_2d(result), self.dummy_demand))
+        self.total_requested_units += self.dummy_demand[:, 2].sum() if add_to_tot_demand else 0
+        result = np.vstack((np.atleast_2d(generated_demand), self.dummy_demand))
         return result
 
 
