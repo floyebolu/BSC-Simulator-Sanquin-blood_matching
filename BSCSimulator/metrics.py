@@ -40,9 +40,10 @@ def sum_of_substitutions(supply, demand, weights=None):
     supply = np.atleast_2d(supply)
     demand_3d = demand[:, :, None]
     demand_rotated = np.swapaxes(demand_3d, 1, 2)
-    subs_raw = demand_rotated > supply
-    subs_raw = subs_raw * weights
-    substitutions = np.sum(subs_raw, axis=2) / substitution_norm
+    # subs_raw = demand_rotated > supply
+    # subs_raw = subs_raw * weights
+    # substitutions = np.sum(subs_raw, axis=2) / substitution_norm
+    substitutions = np.sum((demand_rotated > supply) * weights, axis=2) / substitution_norm
     return substitutions
 
 
@@ -52,9 +53,10 @@ def immunogenicity(supply, demand, risk):
     supply = np.atleast_2d(supply)
     demand_3d = demand[:, :, None]
     demand_rotated = np.swapaxes(demand_3d, 1, 2)
-    immun_raw = demand_rotated < supply
-    immun_raw = immun_raw * risk
-    immunogenicity = np.sum(immun_raw, axis=2) / risk_norm
+    # immun_raw = demand_rotated < supply
+    # immun_raw = immun_raw * risk
+    # immunogenicity = np.sum(immun_raw, axis=2) / risk_norm
+    immunogenicity = np.sum((demand_rotated < supply) * risk, axis=2) / risk_norm
     return immunogenicity
 
 
