@@ -26,11 +26,12 @@ class Inventory:
 
     def remove_from_store(self, units: ArrayLike):
         units = np.atleast_2d(units)
-        i = False
-        for unit in units:
-            i += self.store[:, 0] == unit[0]
-        not_i = i == False
-        self.store = self.store[not_i, :]
+        _not_i = np.isin(self.store[:, 0], units[:, 0], assume_unique=True, invert=True)
+        # i = False
+        # for unit in units:
+        #    i += self.store[:, 0] == unit[0]
+        # not_i = i == False
+        self.store = self.store[_not_i, :]
 
     def units_younger_than(self, age: int):
         i = self.store[:, 2] > self.current_date - age

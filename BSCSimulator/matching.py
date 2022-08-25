@@ -173,9 +173,11 @@ class MatchingArea:
     def push_update_to_inventory(self, inventory):
         if self._todays_matches.size <= 0:
             return
-        matched_units = [self.copy_of_inventory[self.copy_of_inventory[:, 0] == id].flatten()
-                         for id in self._todays_matches[:, 1]]
-        inventory.remove_from_store(matched_units)
+        i = np.isin(self.copy_of_inventory[:, 0], self._todays_matches[:, 1], assume_unique=True)
+        _matched_units = self.copy_of_inventory[i]
+        #matched_units = [self.copy_of_inventory[self.copy_of_inventory[:, 0] == id].flatten()
+        #                 for id in self._todays_matches[:, 1]]
+        inventory.remove_from_store(_matched_units)
 
     def measure_mismatches(self, demand_phens, supply_phens):
         mismatched = supply_phens > demand_phens

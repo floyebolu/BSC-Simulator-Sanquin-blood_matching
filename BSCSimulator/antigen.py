@@ -56,7 +56,7 @@ class Antigens:
 
     def convert_to_binarray(self, a):
         if isinstance(a, int):
-            return binarray(a, self.vector_length)
+            return np.array(binarray(a, self.vector_length))
         else:
             return np.array([binarray(i, self.vector_length) for i in a])
 
@@ -121,7 +121,7 @@ class Antigens:
 
 def binarray(a: int, w: int = 8):
     b = [int(i) for i in f'{a:0{w}b}']
-    return np.array(b)
+    return b
 
 
 def count_set_bits(n: int):
