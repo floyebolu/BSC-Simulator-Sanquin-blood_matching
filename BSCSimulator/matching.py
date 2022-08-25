@@ -141,7 +141,7 @@ class MatchingArea:
             cost_matrix = np.vstack((cost_matrix, dummy_reqs))
             reqs_hist = np.append(reqs_hist, sum_units - sum_reqs)
 
-        plan = ot.emd(units_hist, reqs_hist, cost_matrix.T, numItermax=1_000_000)
+        plan = ot.emd(units_hist, reqs_hist, cost_matrix.T, numItermax=10_000_000)
 
         _plan = plan[:num_units, :num_reqs].T
         i = np.arange(_plan.size).reshape(_plan.shape)
