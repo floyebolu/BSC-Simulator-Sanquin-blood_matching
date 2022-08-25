@@ -48,7 +48,7 @@ class SimulationManager:
             _to_simulate.append(sim)
         
         p = Pool(workers)
-        _simulated = p.map(simulate, _to_simulate, 2)
+        _simulated = p.map(simulate, _to_simulate, self.n//workers)
         self.simulations = _simulated
         
         return self.simulations
@@ -101,14 +101,18 @@ class Simulation:
                 self.inventory.initialise_inventory(self.supply.supply, self.rng)
             donated_units = self.supply.supply(rng=self.rng)
             self.inventory.add_to_store(donated_units)
-            if self.warm_up < self.time <= (self.horizon - self.cool_down):
-                new_requests = self.demand.demand(rng=self.rng)
-                self.matching.receive_new_requests(new_requests)
-                self.matching.get_inventory(self.inventory)
-                self.matching.matching_algorithm()
-                self.matching.update_matches()
-                self.matching.push_update_to_inventory(self.inventory)
-                self.matching.remove_matched_requests()
+
+            new_requests = self.demand.demand(rng=self.rng)
+            self.matching.receive_new_requests(new_requests)
+            self.matching.get_inventory(self.inventory)
+            self.matching.matching_algorithm()
+            self.matching.update_matches()
+            self.matching.push_update_to_inventory(self.inventory)
+            self.matching.remove_matched_requests()
+            
+            if self.warm_up == self.time:
+                self.demand.total_requested_units = 0
+                self.matching.warmup_clear()
             self.matching.track_unmatched_requests()
             self.inventory.remove_expired_units()
 
