@@ -1,6 +1,7 @@
 from multiprocess import Pool
 import numpy as np
 from tqdm import tqdm
+import traceback
 
 
 class SimulationManager:
@@ -19,6 +20,7 @@ class SimulationManager:
         self.simulations = []
         self.seed = seed
         self.seeds = []
+        self.failures = {'num': 0, 'seeds': []}
 
     def do_simulations(self):
         _seed = self.seed
@@ -61,7 +63,11 @@ class SimulationManager:
         shorts = []
         stocks = 0
         abo_cm = []
-        for sim in self.simulations:
+        fails = []
+        for i, sim in enumerate(self.simulations):
+            if sim.failed:
+                fails.append(self.seeds[i])
+                continue
             sim.final_statistics()
             m, a, s, sh, st, cm = sim.stats
             mismatch.append(m)
@@ -70,12 +76,15 @@ class SimulationManager:
             shorts.append(sh)
             stocks += st
             abo_cm.append(cm)
-        self.mismatches = np.mean(mismatch, axis=0), np.std(mismatch, axis=0) / np.sqrt(self.n)
-        self.allo = np.mean(allo, axis=0), np.std(allo, axis=0) / np.sqrt(self.n)
-        self.subs = np.mean(subs, axis=0), np.std(subs, axis=0) / np.sqrt(self.n)
-        self.shorts = np.mean(shorts), np.std(shorts) / np.sqrt(self.n)
-        self.stocks = stocks/self.n
-        self.abo_cm = np.mean(abo_cm, axis=0), np.std(abo_cm, axis=0) / np.sqrt(self.n)
+        n = len(mismatch)
+        self.mismatches = np.mean(mismatch, axis=0), np.std(mismatch, axis=0) / np.sqrt(n)
+        self.allo = np.mean(allo, axis=0), np.std(allo, axis=0) / np.sqrt(n)
+        self.subs = np.mean(subs, axis=0), np.std(subs, axis=0) / np.sqrt(n)
+        self.shorts = np.mean(shorts), np.std(shorts) / np.sqrt(n)
+        self.stocks = stocks/n
+        self.abo_cm = np.mean(abo_cm, axis=0), np.std(abo_cm, axis=0) / np.sqrt(n)
+        # self.failures['num'] = self.n - n
+        self.failures.update({'num': self.n - n, 'seeds': fails})
 
 
 def simulate(sim):
@@ -99,28 +108,33 @@ class Simulation:
         self.inventory = inventory
         self.time = 0
         self.stats = None
+        self.failed = False
 
     def simulate(self):
-        while self.time < self.horizon:
-            self.tick()
-            if self.time == 1:
-                self.inventory.initialise_inventory(self.supply.supply, self.rng)
-            donated_units = self.supply.supply(rng=self.rng)
-            self.inventory.add_to_store(donated_units)
+        try:
+            while self.time < self.horizon:
+                self.tick()
+                if self.time == 1:
+                    self.inventory.initialise_inventory(self.supply.supply, self.rng)
+                donated_units = self.supply.supply(rng=self.rng)
+                self.inventory.add_to_store(donated_units)
 
-            new_requests, abs_mask = self.demand.demand(rng=self.rng)
-            self.matching.receive_new_requests(new_requests, abs_mask)
-            self.matching.get_inventory(self.inventory)
-            self.matching.matching_algorithm()
-            self.matching.update_matches()
-            self.matching.push_update_to_inventory(self.inventory)
-            self.matching.remove_matched_requests()
-            
-            if self.warm_up == self.time:
-                self.demand.total_requested_units = 0
-                self.matching.warmup_clear()
-            self.matching.track_unmatched_requests()
-            self.inventory.remove_expired_units()
+                new_requests, abs_mask = self.demand.demand(rng=self.rng)
+                self.matching.receive_new_requests(new_requests, abs_mask)
+                self.matching.get_inventory(self.inventory)
+                self.matching.matching_algorithm()
+                self.matching.update_matches()
+                self.matching.push_update_to_inventory(self.inventory)
+                self.matching.remove_matched_requests()
+
+                if self.warm_up == self.time:
+                    self.demand.total_requested_units = 0
+                    self.matching.warmup_clear()
+                self.matching.track_unmatched_requests()
+                self.inventory.remove_expired_units()
+        except RuntimeError as e:
+            self.failed = True
+            traceback.print_exception(e)
         # print('.')
 
     def tick(self):

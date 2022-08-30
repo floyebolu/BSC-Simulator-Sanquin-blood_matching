@@ -163,7 +163,19 @@ class MatchingArea:
             cost_matrix = np.vstack((cost_matrix, dummy_reqs))
             reqs_hist = np.append(reqs_hist, sum_units - sum_reqs)
 
-        plan = ot.emd(units_hist, reqs_hist, cost_matrix.T, numItermax=10_000_000)
+        num_iters = [10_000_000, 20_000_000, 50_000_000, 150_000_000]
+        attempts = len(num_iters)
+        for att, itern in enumerate(num_iters):
+            try:
+                plan = ot.emd(units_hist, reqs_hist, cost_matrix.T, numItermax=itern)
+                _plan = plan[:num_units, :num_reqs].T
+                assert not np.any(_plan[abod_incompat_indices] > 0)
+                break
+            except AssertionError as e:
+                if att + 1 < attempts:
+                    continue
+                else:
+                    raise RuntimeError('Transport solver did not find optimum.') from e
 
         _plan = plan[:num_units, :num_reqs].T
         i = np.arange(_plan.size).reshape(_plan.shape)
@@ -177,7 +189,6 @@ class MatchingArea:
         # matches_opp_cost = usab_diff[_plan > 0][:, None]
         # matches_opp_cost_minor = subst[_plan > 0][:, None]
         # matches_imm_cost = imm[_plan > 0][:, None]
-        assert not np.any(_plan[abod_incompat_indices] > 0)
         # todays_matches_costs = np.hstack((matches_imm_cost, matches_opp_cost, matches_opp_cost_minor))
         # if self.matches_costs is None:
         #    self.matches_costs = todays_matches_costs

@@ -265,6 +265,11 @@ def exp3(rules, seed=0xBE_BAD_BAE):
         file3 = os.path.join(folder, rule + now.strftime('%H-%M_abocm.tsv'))
         df3.to_csv(file3, sep='\t')
 
+        file4 = os.path.join(folder, rule + now.strftime('%H-%M_failures.json'))
+
+        with open(file4, 'w+') as f4:
+            json.dump(manager.failures, f4, indent=2)
+
         # with open(rule +'file.txt', mode='w') as file_object:
         #    print(rule + '\n', file=file_object)
         #    print(f'Mismatches: {mismatches}', file=file_object)
