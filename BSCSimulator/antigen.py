@@ -12,7 +12,7 @@ DEFAULT_VECTOR_LENGTH = 2 ** 5
 class Antigens:
     population_frequencies = None
 
-    def __init__(self, antigens: List, antigen_order=None, alloimmunisation_risk=None, rule=None) -> None:
+    def __init__(self, antigens: List, antigen_order=None, alloimmunisation_risk=None, rule=None, allo_Abs=None) -> None:
         self.antigens = antigens
         self.antigen_order = DEFAULT_ANTIGEN_ORDER if antigen_order is None else antigen_order
         self.vector_length = len(antigens)
@@ -26,6 +26,8 @@ class Antigens:
         self.minor_mask = [a not in ['A', 'B', 'D'] and a in rule for a in self.antigen_index]
         rh_kell = ('C', 'c', 'E', 'e', 'K')
         self.rhkell_mask = [a in rh_kell for a in self.antigen_index]
+        # TODO: Instantiate a self.alloantibody_freqs field
+        self.alloantibody_freqs = allo_Abs
 
     def _setup_antigen_dict(self, antigens, antigen_order=DEFAULT_ANTIGEN_ORDER, length=DEFAULT_VECTOR_LENGTH):
         power = int(length - 1)

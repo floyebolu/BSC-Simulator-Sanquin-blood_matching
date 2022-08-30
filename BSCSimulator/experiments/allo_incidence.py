@@ -28,6 +28,11 @@ def load_immunogenicity(filename='BSCSimulator/experiments/immunogenicity.tsv'):
     return df
 
 
+def load_alloantibodies(filename='BSCSimulator/experiments/alloAb_frequencies.tsv'):
+    df = pd.read_csv(filename, sep='\t')
+    return df
+
+
 def exp1(rule='ABOD', seed=8204628):
     matching_rules = load_rule_sets('BSCSimulator/experiments/matching_rules.json')['MATCHING_RULES']
     matching_antigens = matching_rules[rule]['antigen_set']
@@ -186,6 +191,7 @@ def exp3(rules, seed=0xBE_BAD_BAE):
     donor_data = population_phenotype(ANTIGENS, 0.01, donor=True)
     patient_data = population_phenotype(ANTIGENS, 1.0)
     dummy_data = pad_abd_phenotypes(population_phenotype(ANTIGENS[:3], 0.01), len(ANTIGENS) - 3)
+    allo_ab_data = load_alloantibodies()
     data = (donor_data, patient_data)
     immuno = load_immunogenicity()
 
@@ -206,7 +212,7 @@ def exp3(rules, seed=0xBE_BAD_BAE):
 
         replications = 3
 
-        antigens = Antigens(ANTIGENS, rule=matching_antigens)
+        antigens = Antigens(ANTIGENS, rule=matching_antigens, allo_Abs=allo_ab_data.values.flatten())
         antigens.allo_risk = immuno[antigens.antigen_index[3:]].to_numpy().flatten()
 
         #demand = creator(Demand, antigens, patient_data, appointments, units_per_appointment, antigen_string=False)
