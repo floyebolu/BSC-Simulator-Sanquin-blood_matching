@@ -108,8 +108,8 @@ class Simulation:
             donated_units = self.supply.supply(rng=self.rng)
             self.inventory.add_to_store(donated_units)
 
-            new_requests = self.demand.demand(rng=self.rng)
-            self.matching.receive_new_requests(new_requests)
+            new_requests, abs_mask = self.demand.demand(rng=self.rng)
+            self.matching.receive_new_requests(new_requests, abs_mask)
             self.matching.get_inventory(self.inventory)
             self.matching.matching_algorithm()
             self.matching.update_matches()

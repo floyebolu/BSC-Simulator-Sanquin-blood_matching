@@ -51,7 +51,8 @@ class Demand:
         self._request_id_ticker += num_requests
         self._add_to_total_demand(result)
         result = self._inject_dummy_demand(result, True)
-        return result
+        alloabs_mask = self._allo_antibodies(num_requests, rng)
+        return result, alloabs_mask
 
     # @jit(nopython=False)
     def _add_to_total_demand(self, demands):
@@ -79,6 +80,15 @@ class Demand:
         self.total_requested_units += self.dummy_demand[:, 2].sum() if add_to_tot_demand else 0
         result = np.vstack((np.atleast_2d(generated_demand), self.dummy_demand))
         return result
+
+    def _allo_antibodies(self, num_requests, rng):
+        freqs = self.antigens.alloantibody_freqs
+        prob = rng.uniform(size=(num_requests, len(freqs)))
+        allo_mask = prob < freqs
+        if self.dummy_demand is not None:
+            dummy_allos = np.full((len(self.dummy_demand), len(freqs)), False)
+            allo_mask = np.vstack((allo_mask, dummy_allos))
+        return allo_mask
 
 
 if __name__ == '__main__':

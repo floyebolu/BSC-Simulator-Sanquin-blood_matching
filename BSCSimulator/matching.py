@@ -24,6 +24,8 @@ class MatchingArea:
         self.abo_cm_combos = None
         self.abo_cm_counts = 0
         self.scd_shortages = 0
+        self.pr_allo_abs = np.empty(shape=(0, len(self.antigens.alloantibody_freqs)), dtype=bool)
+
 
     def tick(self):
         self.current_date += 1
@@ -41,12 +43,13 @@ class MatchingArea:
         # Currently they are removed if at least a unit of blood supplied
         i = self.pending_requests[:, 4] < 0
         self.pending_requests = self.pending_requests[i]
+        self.pr_allo_abs = self.pr_allo_abs[i]
 
     def get_inventory(self, inventory):
         store = inventory.store.copy()
         self.copy_of_inventory = store
 
-    def receive_new_requests(self, demand):
+    def receive_new_requests(self, demand, abs_mask=None):
         demand = np.atleast_2d(demand)
         if demand.size <= 0:
             return
@@ -55,6 +58,9 @@ class MatchingArea:
             padding = np.zeros(padding_shape, dtype=int)
             demand = np.hstack((demand, padding))
         self.pending_requests = np.vstack((self.pending_requests, demand))
+        if abs_mask is None:
+            abs_mask = np.full((len(demand), self.pr_allo_abs.shape[1]), False)
+        self.pr_allo_abs = np.vstack((self.pr_allo_abs, abs_mask))
 
     def matching_algorithm(self):
         if self.matching_algo is None or self.matching_algo == 'default':
@@ -91,6 +97,7 @@ class MatchingArea:
             return matches
 
         reqs = self.pending_requests
+        reqs_ab_mask = self.pr_allo_abs
         units = self.copy_of_inventory
         reqs_phen = self.antigens.convert_to_binarray(reqs[:, 1])
         units_phen = self.antigens.convert_to_binarray(units[:, 1])
@@ -99,6 +106,14 @@ class MatchingArea:
         units_hist = np.ones(num_units, np.int64)
         reqs_hist = self.pending_requests[:, 2].astype(np.int64)
         sum_reqs = reqs_hist.sum()
+        # Alloantibodies
+        reqs_abs = np.ones((reqs_phen.shape[0], reqs_phen.shape[1] - 3), dtype=int)
+        abs_idx = (reqs_phen[:, 3:] == 0) & reqs_ab_mask
+        reqs_abs[abs_idx] = 0
+        # TODO: If doing strict Rh-Kell matching, use those phenotypes instead of Abs in line below
+        reqs_abo_abs_phens = np.hstack((reqs_phen[:, :3], reqs_abs))
+        # reqs_abo_abs_phens = np.hstack((reqs_phen[:, :8], reqs_abs[:, 5:]))
+        reqs_abo_abs = self.antigens.binarray_to_int(reqs_abo_abs_phens)
 
         # ABOD stock levels over time horizon
         self._measure_stock_levels(units_phen[:, :3])
@@ -113,12 +128,13 @@ class MatchingArea:
         usab_diff = major_antigen_substitution(units_phen[:, major], reqs_phen[:, major])
         fifo = fifo_discount(shelf_life + self.copy_of_inventory[:, 2] - self.current_date)[None, :]
         # TODO: Do this compatibility check with alloantibodies in addition. So ABD + alloAb
-        antigen_compatibility = not_compatible(reqs[:, 1:2], units[:, 1][None, :], self.antigens.mask)
+        antigen_compatibility = not_compatible(reqs_abo_abs, units[:, 1][None, :], self.antigens.mask)
         # Minus 3 for ABD antigens
-        abod_incompat_indices = antigen_compatibility >= 2 ** (self.antigens.vector_length - 3)
-        if self.matching_rule != 'ABOD':
-            abod_rh_kell_incompat_indices = antigen_compatibility >= 2 ** (self.antigens.vector_length - 8)
-            abod_incompat_indices = abod_rh_kell_incompat_indices
+        # abod_incompat_indices = antigen_compatibility >= 2 ** (self.antigens.vector_length - 3)
+        abod_incompat_indices = antigen_compatibility > 0
+        #if self.matching_rule != 'ABOD':
+        #    abod_rh_kell_incompat_indices = antigen_compatibility >= 2 ** (self.antigens.vector_length - 8)
+        #    abod_incompat_indices = abod_rh_kell_incompat_indices
         incompat_indices = usab_diff < 0
         usab_diff[incompat_indices] = 0
         abod_incompat = np.zeros(usab_diff.shape)
@@ -189,6 +205,7 @@ class MatchingArea:
     def warmup_clear(self):
         self.matches = np.empty((0, 5), dtype=int)  # ID demand, supply, date, type demand, supply
         self.pending_requests = np.empty(shape=(0, 5), dtype=int)  # 5th column = matched or not
+        self.pr_allo_abs = np.empty(shape=(0, len(self.antigens.alloantibody_freqs)), dtype=bool)
         self.immediately_unmet_requests = np.empty(shape=(0, 6), dtype=int)
 
     def push_update_to_inventory(self, inventory):
