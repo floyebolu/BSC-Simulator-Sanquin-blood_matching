@@ -113,6 +113,12 @@ class Antigens:
         symbols = np.hstack((abd_symbols, symbols[:, 3:]))
         return symbols
 
+    def binarray_to_int(self, phen_array):
+        pows = np.arange(len(self.antigen_index) -1, -1, -1)
+        bin_pows = 2 ** pows
+        ints = phen_array.dot(bin_pows[:, None])
+        return ints
+
     @classmethod
     def read_population_frequencies(cls, input_file='BSCSimulator/population_phenotype_frequencies.txt'):
         input_file = os.path.realpath(input_file)
