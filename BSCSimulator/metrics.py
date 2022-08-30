@@ -1,4 +1,5 @@
 import numpy as np
+import numexpr as ne
 
 
 def usability(supply, demand):
@@ -43,7 +44,7 @@ def sum_of_substitutions(supply, demand, weights=None):
     # subs_raw = demand_rotated > supply
     # subs_raw = subs_raw * weights
     # substitutions = np.sum(subs_raw, axis=2) / substitution_norm
-    substitutions = np.sum((demand_rotated > supply) * weights, axis=2) / substitution_norm
+    substitutions = ne.evaluate('sum((demand_rotated > supply) * weights, axis=2)') / substitution_norm
     return substitutions
 
 
@@ -56,7 +57,7 @@ def immunogenicity(supply, demand, risk):
     # immun_raw = demand_rotated < supply
     # immun_raw = immun_raw * risk
     # immunogenicity = np.sum(immun_raw, axis=2) / risk_norm
-    immunogenicity = np.sum((demand_rotated < supply) * risk, axis=2) / risk_norm
+    immunogenicity = ne.evaluate('sum((demand_rotated < supply) * risk, axis=2)') / risk_norm
     return immunogenicity
 
 
