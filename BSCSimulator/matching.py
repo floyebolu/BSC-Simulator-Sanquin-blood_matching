@@ -117,24 +117,17 @@ class MatchingArea:
 
         # ABOD stock levels over time horizon
         self._measure_stock_levels(units_phen[:, :3])
-        # imm = 0
-        # subst = 0
+
         major = self.antigens.major_mask
         minor = self.antigens.minor_mask
         if self.matching_rule != 'ABOD':
             imm = immunogenicity(units_phen[:, minor], reqs_phen[:, minor], self.antigens.allo_risk[minor[3:]])
             subst = sum_of_substitutions(units_phen[:, minor], reqs_phen[:, minor], self.antigens.allo_risk[minor[3:]])
-        # usab_diff = opportunity_cost(units_phen[:, :3], reqs_phen[:, :3], False)
         usab_diff = major_antigen_substitution(units_phen[:, major], reqs_phen[:, major])
         fifo = fifo_discount(shelf_life + self.copy_of_inventory[:, 2] - self.current_date)[None, :]
         # TODO: Do this compatibility check with alloantibodies in addition. So ABD + alloAb
         antigen_compatibility = not_compatible(reqs_abo_abs, units[:, 1][None, :], self.antigens.mask)
-        # Minus 3 for ABD antigens
-        # abod_incompat_indices = antigen_compatibility >= 2 ** (self.antigens.vector_length - 3)
         abod_incompat_indices = antigen_compatibility > 0
-        #if self.matching_rule != 'ABOD':
-        #    abod_rh_kell_incompat_indices = antigen_compatibility >= 2 ** (self.antigens.vector_length - 8)
-        #    abod_incompat_indices = abod_rh_kell_incompat_indices
         incompat_indices = usab_diff < 0
         usab_diff[incompat_indices] = 0
         abod_incompat = np.zeros(usab_diff.shape)
@@ -186,14 +179,6 @@ class MatchingArea:
         times = np.full(len(di), self.current_date, np.int64)[:, None]
         reqs[:, 4] = _plan.sum(axis=1)
         matches = np.hstack((reqs[pj, 0:1], units[di, 0:1], times, reqs[pj, 1:2], units[di, 1:2]))
-        # matches_opp_cost = usab_diff[_plan > 0][:, None]
-        # matches_opp_cost_minor = subst[_plan > 0][:, None]
-        # matches_imm_cost = imm[_plan > 0][:, None]
-        # todays_matches_costs = np.hstack((matches_imm_cost, matches_opp_cost, matches_opp_cost_minor))
-        # if self.matches_costs is None:
-        #    self.matches_costs = todays_matches_costs
-        # else:
-        #    self.matches_costs = np.vstack((self.matches_costs, todays_matches_costs))
         self._todays_matches = matches
         
         #Measure crossmatching
@@ -202,7 +187,6 @@ class MatchingArea:
         return matches
 
     def update_matches(self, remove_dummy_demand=True):
-        # self.num_matches += len(self._todays_matches)
         if self._todays_matches.size > 0:
             _todays_matches = self._todays_matches
             if remove_dummy_demand:
@@ -226,8 +210,6 @@ class MatchingArea:
             return
         i = np.isin(self.copy_of_inventory[:, 0], self._todays_matches[:, 1], assume_unique=True)
         _matched_units = self.copy_of_inventory[i]
-        #matched_units = [self.copy_of_inventory[self.copy_of_inventory[:, 0] == id].flatten()
-        #                 for id in self._todays_matches[:, 1]]
         inventory.remove_from_store(_matched_units)
 
     def measure_mismatches(self, demand_phens, supply_phens):
