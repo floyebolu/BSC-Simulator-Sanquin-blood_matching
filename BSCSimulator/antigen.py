@@ -26,7 +26,6 @@ class Antigens:
         self.minor_mask = [a not in ['A', 'B', 'D'] and a in rule for a in self.antigen_index]
         rh_kell = ('C', 'c', 'E', 'e', 'K')
         self.rhkell_mask = [a in rh_kell for a in self.antigen_index]
-        # TODO: Instantiate a self.alloantibody_freqs field
         self.alloantibody_freqs = allo_Abs
 
     def _setup_antigen_dict(self, antigens, antigen_order=DEFAULT_ANTIGEN_ORDER, length=DEFAULT_VECTOR_LENGTH):
@@ -163,8 +162,6 @@ def get_set_bits_indexes(a: np.ndarray, cum_counts: Union[List[int], np.ndarray]
     partitioned_antigens = np.split(unpartitioned_antigens, cum_counts)
     return partitioned_antigens
 
-
-# TODO Add Alloantibody class
 
 if __name__ == "__main__":
     people_phen = [np.random.randint(0, 2 ** 7) for _ in range(5)]

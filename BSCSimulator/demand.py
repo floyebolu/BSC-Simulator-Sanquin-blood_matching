@@ -41,6 +41,7 @@ class Demand:
             num_requests = self.num_requests_dist.rvs(random_state=rng)
 
         if self.antigen_string:
+            # TODO: Actually probably this should be deprecated
             # TODO: Needs to also generate number of units needed per request
             result = ((self._request_id_ticker + i, self.antigens.convert_to_int(self._demand(rng),
                                                                                  base='pos'), self.current_date) for i

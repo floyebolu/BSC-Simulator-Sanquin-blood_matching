@@ -110,7 +110,6 @@ class MatchingArea:
         reqs_abs = np.ones((reqs_phen.shape[0], reqs_phen.shape[1] - 3), dtype=int)
         abs_idx = (reqs_phen[:, 3:] == 0) & reqs_ab_mask
         reqs_abs[abs_idx] = 0
-        # TODO: If doing strict Rh-Kell matching, use those phenotypes instead of Abs in line below
         # reqs_abo_abs_phens = np.hstack((reqs_phen[:, :3], reqs_abs))
         reqs_abo_abs_phens = np.hstack((reqs_phen[:, :8], reqs_abs[:, 5:]))
         reqs_abo_abs = self.antigens.binarray_to_int(reqs_abo_abs_phens)
@@ -125,7 +124,6 @@ class MatchingArea:
             subst = sum_of_substitutions(units_phen[:, minor], reqs_phen[:, minor], self.antigens.allo_risk[minor[3:]])
         usab_diff = major_antigen_substitution(units_phen[:, major], reqs_phen[:, major])
         fifo = fifo_discount(shelf_life + self.copy_of_inventory[:, 2] - self.current_date)[None, :]
-        # TODO: Do this compatibility check with alloantibodies in addition. So ABD + alloAb
         antigen_compatibility = not_compatible(reqs_abo_abs, units[:, 1][None, :], self.antigens.mask)
         abod_incompat_indices = antigen_compatibility > 0
         incompat_indices = usab_diff < 0
