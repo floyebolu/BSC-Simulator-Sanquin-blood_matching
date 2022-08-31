@@ -83,7 +83,6 @@ class SimulationManager:
         self.shorts = np.mean(shorts), np.std(shorts) / np.sqrt(n)
         self.stocks = np.mean(stocks, axis=0), np.std(stocks, axis=0) / np.sqrt(n)
         self.abo_cm = np.mean(abo_cm, axis=0), np.std(abo_cm, axis=0) / np.sqrt(n)
-        # self.failures['num'] = self.n - n
         self.failures.update({'num': self.n - n, 'seeds': fails})
 
 
@@ -135,7 +134,6 @@ class Simulation:
         except RuntimeError as e:
             self.failed = True
             traceback.print_exception(e)
-        # print('.')
 
     def tick(self):
         self.time += 1
@@ -155,4 +153,3 @@ class Simulation:
         stocks = np.array(self.matching.stock_levels)
         abo_cm = self.matching.abo_cm_counts
         self.stats = mismatches.mean(axis=0), cum_allo, substitutions.mean(axis=0), shortages, stocks, abo_cm
-        # print(f'SCD shortage is {self.matching.scd_shortages}.\n')

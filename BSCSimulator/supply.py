@@ -17,10 +17,7 @@ class Supply:
     def tick(self):
         self.current_date += 1
 
-    # @jit
     def _supply(self, rng=None, units=1) -> np.ndarray:
-        # choices = self.data.iloc[:, 0]
-        # probabilities = self.data.iloc[:, 1]
         choices = self._supply_choices
         probabilities = self._supply_probabilities
         rng = np.random if rng is None else rng
@@ -37,8 +34,6 @@ class Supply:
         ids = np.arange(self._unit_id_ticker, self._unit_id_ticker + num_units)[:, None]
         times = np.full(num_units, self.current_date, dtype=int)[:, None]
         result = np.hstack((ids, phenos, times))
-        #result = ((self._unit_id_ticker + i, self._supply(rng), self.current_date) for i in range(num_units))
-        #result = tuple(result)
         self._unit_id_ticker += num_units
         self._add_to_total_supply(result)
         return result

@@ -19,10 +19,7 @@ class Demand:
     def tick(self):
         self.current_date += 1
 
-    # @jit(nopython=False)
     def _demand(self, rng=None, units=None) -> np.ndarray:
-        # choices = self.data.iloc[:, 0]
-        # probabilities = self.data.iloc[:, 1]
         choices = self._demand_choices
         probabilities = self._demand_probabilities
         rng = np.random if rng is None else rng
@@ -55,7 +52,6 @@ class Demand:
         alloabs_mask = self._allo_antibodies(num_requests, rng)
         return result, alloabs_mask
 
-    # @jit(nopython=False)
     def _add_to_total_demand(self, demands):
         demands = np.atleast_2d(demands)
         if demands.shape[1] == 3:
