@@ -111,8 +111,8 @@ class MatchingArea:
         abs_idx = (reqs_phen[:, 3:] == 0) & reqs_ab_mask
         reqs_abs[abs_idx] = 0
         # TODO: If doing strict Rh-Kell matching, use those phenotypes instead of Abs in line below
-        reqs_abo_abs_phens = np.hstack((reqs_phen[:, :3], reqs_abs))
-        # reqs_abo_abs_phens = np.hstack((reqs_phen[:, :8], reqs_abs[:, 5:]))
+        # reqs_abo_abs_phens = np.hstack((reqs_phen[:, :3], reqs_abs))
+        reqs_abo_abs_phens = np.hstack((reqs_phen[:, :8], reqs_abs[:, 5:]))
         reqs_abo_abs = self.antigens.binarray_to_int(reqs_abo_abs_phens)
 
         # ABOD stock levels over time horizon
