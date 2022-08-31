@@ -61,7 +61,7 @@ class SimulationManager:
         allo = []
         subs = []
         shorts = []
-        stocks = 0
+        stocks = []
         abo_cm = []
         fails = []
         for i, sim in enumerate(self.simulations):
@@ -74,14 +74,14 @@ class SimulationManager:
             allo.append(a)
             subs.append(s)
             shorts.append(sh)
-            stocks += st
+            stocks.append(st)
             abo_cm.append(cm)
         n = len(mismatch)
         self.mismatches = np.mean(mismatch, axis=0), np.std(mismatch, axis=0) / np.sqrt(n)
         self.allo = np.mean(allo, axis=0), np.std(allo, axis=0) / np.sqrt(n)
         self.subs = np.mean(subs, axis=0), np.std(subs, axis=0) / np.sqrt(n)
         self.shorts = np.mean(shorts), np.std(shorts) / np.sqrt(n)
-        self.stocks = stocks/n
+        self.stocks = np.mean(stocks, axis=0), np.std(stocks, axis=0) / np.sqrt(n)
         self.abo_cm = np.mean(abo_cm, axis=0), np.std(abo_cm, axis=0) / np.sqrt(n)
         # self.failures['num'] = self.n - n
         self.failures.update({'num': self.n - n, 'seeds': fails})

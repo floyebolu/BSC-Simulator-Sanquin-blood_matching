@@ -253,7 +253,10 @@ def exp3(rules, seed=0xBE_BAD_BAE):
 
         df.to_csv(file, sep='\t')
 
-        df2 = pd.DataFrame(manager.stocks, columns=['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'])
+        stocks = np.hstack(manager.stocks)
+        stock_cols = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']
+        full_stock_cols = stock_cols + ['_se_' + a for a in stock_cols]
+        df2 = pd.DataFrame(stocks, columns=full_stock_cols)
 
         file2 = os.path.join(folder, rule + now.strftime('%H-%M_stocks.tsv'))
 
