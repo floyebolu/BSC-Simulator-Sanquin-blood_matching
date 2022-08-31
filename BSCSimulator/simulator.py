@@ -26,7 +26,7 @@ class SimulationManager:
         _seed = self.seed
         for i in tqdm(range(self.n)):
             if i != 0:
-                _seed = (_seed + 1) * 7
+                _seed = _seed + 17
             self.seeds.append(_seed)
             rng = np.random.default_rng(_seed)
             clocks = [self.demand(), self.supply(), self.matching(), self.inventory()]
@@ -41,7 +41,7 @@ class SimulationManager:
         _to_simulate = []
         for i in range(self.n):
             if i != 0:
-                _seed = (_seed + 1) * 7
+                _seed = _seed + 17
             self.seeds.append(_seed)
             rng = np.random.default_rng(_seed)
             clocks = [self.demand(), self.supply(), self.matching(), self.inventory()]
