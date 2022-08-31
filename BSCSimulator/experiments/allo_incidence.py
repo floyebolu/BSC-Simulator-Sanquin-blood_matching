@@ -1,7 +1,6 @@
 import datetime
 import json
 import os
-from sys import stderr
 import time
 
 import matplotlib.pyplot as plt
@@ -45,7 +44,7 @@ def exp1(rule='ABOD', seed=8204628):
     appointments = randint(4, 5)
     # units_per_appointment = randint(10,11)
     units_per_appointment = randint(2, 3)
-    # stock = randint(30_000,30_001) 
+    # stock = randint(30_000,30_001)
     stock = randint(24, 25)
 
     antigens = Antigens(ANTIGENS, rule=matching_antigens)
@@ -81,11 +80,8 @@ def exp2(rules, seed=0xBE_BAD_BAE):
         matching_antigens = matching_rules[rule]['antigen_set']
 
         appointments = randint(33, 34)
-        # appointments = randint(4,5)
         units_per_appointment = randint(10, 11)
-        # units_per_appointment = randint(2,3)
         stock = randint(30_000, 30_001)
-        # stock = randint(24,25)
 
         warm_up = 0
         horizon = 1
@@ -101,14 +97,11 @@ def exp2(rules, seed=0xBE_BAD_BAE):
         matching = lambda: MatchingArea(algo='transport', antigens=antigens, matching_rule=rule)
         inventory = lambda: Inventory(35)
 
-        manager = SimulationManager(antigens, demand, supply, matching, inventory, warm_up, horizon, cool_down, replications, seed)
+        manager = SimulationManager(antigens, demand, supply, matching, inventory,
+                                    warm_up, horizon, cool_down, replications, seed)
         # manager.do_simulations()
         manager.do_simulations_parallel(16)
         manager.statistics()
-
-        # mismatches = pd.DataFrame(np.vstack(manager.mismatches), columns=ANTIGENS)
-        # allos = pd.DataFrame(np.vstack(manager.allo), columns=ANTIGENS[3:])
-        # subs = pd.DataFrame(np.vstack(manager.subs), columns=ANTIGENS)
 
         pad = [0, 0, 0]
         allo_padded = np.hstack(([pad, pad], np.vstack(manager.allo)))
@@ -122,7 +115,7 @@ def exp2(rules, seed=0xBE_BAD_BAE):
         now = datetime.datetime.now()
         folder = os.path.realpath('out/experiments/exp2/' + now.strftime('%Y%m%d'))
         os.makedirs(folder, exist_ok=True)
-        
+
         file = os.path.join(folder, rule + now.strftime('%H-%M_output.tsv'))
 
         df.to_csv(file, sep='\t')
@@ -138,22 +131,16 @@ def exp2(rules, seed=0xBE_BAD_BAE):
         with open(file4, 'w+') as f4:
             json.dump(manager.failures, f4, indent=2)
 
-        # with open(rule +'file.txt', mode='w') as file_object:
-        #    print(rule + '\n', file=file_object)
-        #    print(f'Mismatches: {mismatches}', file=file_object)
-        #    print(f'Alloimmunisations: {allos}', file=file_object)
-        #    print(f'Substituions: {subs}', file=file_object)
-        #    print(f'Shortages: {manager.shorts}', file=file_object)
         end_time = time.time()
         elapsed_mins = (end_time - start_time) / 60
 
         print(f'\nThe entire experiment took {elapsed_mins: .1f} minute(s).')
-    
+
     print(f'\nThe output folder is at {folder}')
 
 
 def exp2_figs(abod, limited, extended):
-    
+
     abod_df = pd.read_csv(abod, sep='\t', index_col=0)
     limited_df = pd.read_csv(limited, sep='\t', index_col=0)
     extended_df = pd.read_csv(extended, sep='\t', index_col=0)
@@ -167,17 +154,18 @@ def exp2_figs(abod, limited, extended):
     x = [x1, x1, x2]
     met = ['mismatch', 'subs', 'allo']
     ylabel = ['Number of mismatches', 'Number of substitutions', 'Expected number of alloimmunisations']
-    title = ['Mismatches by antigen and matching rule', 'Substitutions by antigen and matching rule', 'Expected alloimmunisations by antigen and matching rule']
+    title = ['Mismatches by antigen and matching rule', 'Substitutions by antigen and matching rule',
+             'Expected alloimmunisations by antigen and matching rule']
     xticks = [labels_mismatch, labels_mismatch, labels_allo]
 
     for i in range(len(x)):
-        fig, ax = plt.subplots(figsize=(12,8))
+        fig, ax = plt.subplots(figsize=(12, 8))
         ax.bar(x[i] - width, abod_df.loc[met[i] + '_avg'].to_numpy(), width, label='ABOD',
-            yerr=abod_df.loc[met[i] + '_stderr'].to_numpy())
+               yerr=abod_df.loc[met[i] + '_stderr'].to_numpy())
         ax.bar(x[i], limited_df.loc[met[i] + '_avg'].to_numpy(), width, label='Limited',
-            yerr=limited_df.loc[met[i] + '_stderr'].to_numpy())
+               yerr=limited_df.loc[met[i] + '_stderr'].to_numpy())
         ax.bar(x[i] + width, extended_df.loc[met[i] + '_avg'].to_numpy(), width, label='Extended',
-            yerr=extended_df.loc[met[i] + '_stderr'].to_numpy())
+               yerr=extended_df.loc[met[i] + '_stderr'].to_numpy())
         ax.set_ylabel(ylabel[i])
         ax.set_title(title[i])
         ax.set_xticks(x[i])
@@ -201,11 +189,8 @@ def exp3(rules, seed=0xBE_BAD_BAE):
         matching_antigens = matching_rules[rule]['antigen_set']
 
         appointments = randint(33, 34)
-        # appointments = randint(4,5)
         units_per_appointment = randint(10, 11)
-        # units_per_appointment = randint(2,3)
         stock = randint(3500, 3501)
-        # stock = randint(24,25)
         _excess_supply = 3500 - 33*10
 
         warm_up = 7 * 6 * 4
@@ -217,13 +202,8 @@ def exp3(rules, seed=0xBE_BAD_BAE):
         antigens = Antigens(ANTIGENS, rule=matching_antigens, allo_Abs=allo_ab_data.values.flatten())
         antigens.allo_risk = immuno[antigens.antigen_index[3:]].to_numpy().flatten()
 
-        #demand = creator(Demand, antigens, patient_data, appointments, units_per_appointment, antigen_string=False)
-        #supply = creator(Supply, antigens, donor_data, stock, antigen_string=False)
-        #matching = creator(MatchingArea, algo='transport', antigens=antigens, matching_rule=rule)
-        #inventory = creator(Inventory, 35, 30_000)
         def demand(): return Demand(antigens, patient_data, appointments, units_per_appointment,
                                     antigen_string=False, dummy_data=dummy_data, dummy_extra_demand=_excess_supply)
-
         def supply(): return Supply(antigens, donor_data, stock, antigen_string=False)
         def matching(): return MatchingArea(algo='transport', antigens=antigens, matching_rule=rule)
         def inventory(): return Inventory(35, 30_000 - 3500)
@@ -231,12 +211,8 @@ def exp3(rules, seed=0xBE_BAD_BAE):
         manager = SimulationManager(antigens, demand, supply, matching, inventory,
                                     warm_up, horizon, cool_down, replications, seed)
         manager.do_simulations()
-        #manager.do_simulations_parallel(10)
+        # manager.do_simulations_parallel(10)
         manager.statistics()
-
-        # mismatches = pd.DataFrame(np.vstack(manager.mismatches), columns=ANTIGENS)
-        # allos = pd.DataFrame(np.vstack(manager.allo),  =ANTIGENS[3:])
-        # subs = pd.DataFrame(np.vstack(manager.subs), columns=ANTIGENS)
 
         pad = [0, 0, 0]
         allo_padded = np.hstack(([pad, pad], np.vstack(manager.allo)))
@@ -275,17 +251,11 @@ def exp3(rules, seed=0xBE_BAD_BAE):
         with open(file4, 'w+') as f4:
             json.dump(manager.failures, f4, indent=2)
 
-        # with open(rule +'file.txt', mode='w') as file_object:
-        #    print(rule + '\n', file=file_object)
-        #    print(f'Mismatches: {mismatches}', file=file_object)
-        #    print(f'Alloimmunisations: {allos}', file=file_object)
-        #    print(f'Substituions: {subs}', file=file_object)
-        #    print(f'Shortages: {manager.shorts}', file=file_object)
         end_time = time.time()
         elapsed_mins = (end_time - start_time) / 60
 
         print(f'\nThe entire experiment took {elapsed_mins: .1f} minute(s).')
-    
+
     print(f'\nThe output folder is at {folder}')
 
 
