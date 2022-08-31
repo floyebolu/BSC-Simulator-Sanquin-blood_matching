@@ -70,8 +70,9 @@ def exp1(rule='ABOD', seed=8204628):
 def exp2(rules, seed=0xBE_BAD_BAE):
     start_time = time.time()
     matching_rules = load_rule_sets('BSCSimulator/experiments/matching_rules.json')['MATCHING_RULES']
-    donor_data = population_phenotype(ANTIGENS, 0.01)
+    donor_data = population_phenotype(ANTIGENS, 0.01, donor=True)
     patient_data = population_phenotype(ANTIGENS, 1.0)
+    allo_ab_data = load_alloantibodies()
     data = (donor_data, patient_data)
     immuno = load_immunogenicity()
 
@@ -85,9 +86,13 @@ def exp2(rules, seed=0xBE_BAD_BAE):
         stock = randint(30_000, 30_001)
         # stock = randint(24,25)
 
-        replications = 1_000
+        warm_up = 0
+        horizon = 1
+        cool_down = 0
 
-        antigens = Antigens(ANTIGENS, rule=matching_antigens)
+        replications = 15_000
+
+        antigens = Antigens(ANTIGENS, rule=matching_antigens, allo_Abs=allo_ab_data.values.flatten())
         antigens.allo_risk = immuno[antigens.antigen_index[3:]].to_numpy().flatten()
 
         demand = lambda: Demand(antigens, patient_data, appointments, units_per_appointment, antigen_string=False)
@@ -95,8 +100,9 @@ def exp2(rules, seed=0xBE_BAD_BAE):
         matching = lambda: MatchingArea(algo='transport', antigens=antigens, matching_rule=rule)
         inventory = lambda: Inventory(35)
 
-        manager = SimulationManager(antigens, demand, supply, matching, inventory, 0, 1, 0, replications, seed)
-        manager.do_simulations()
+        manager = SimulationManager(antigens, demand, supply, matching, inventory, warm_up, horizon, cool_down, replications, seed)
+        # manager.do_simulations()
+        manager.do_simulations_parallel(16)
         manager.statistics()
 
         # mismatches = pd.DataFrame(np.vstack(manager.mismatches), columns=ANTIGENS)
@@ -112,9 +118,24 @@ def exp2(rules, seed=0xBE_BAD_BAE):
         stacked = np.vstack((*manager.mismatches, allo_padded, *manager.subs, short_padded))
         df = pd.DataFrame(stacked, columns=ANTIGENS, index=index)
 
-        file = 'out/experiments/exp2/20220815/' + rule + '_output.tsv'
+        now = datetime.datetime.now()
+        folder = os.path.realpath('out/experiments/exp2/' + now.strftime('%Y%m%d'))
+        os.makedirs(folder, exist_ok=True)
+        
+        file = os.path.join(folder, rule + now.strftime('%H-%M_output.tsv'))
 
         df.to_csv(file, sep='\t')
+
+        cols = [' to '.join(com) for com in list_of_permutations(
+            [('O-', 'O+', 'B-', 'B+', 'A-', 'A+', 'AB-', 'AB+')]*2)]
+        df3 = pd.DataFrame(manager.abo_cm, columns=cols)
+        file3 = os.path.join(folder, rule + now.strftime('%H-%M_abocm.tsv'))
+        df3.to_csv(file3, sep='\t')
+
+        file4 = os.path.join(folder, rule + now.strftime('%H-%M_failures.json'))
+
+        with open(file4, 'w+') as f4:
+            json.dump(manager.failures, f4, indent=2)
 
         # with open(rule +'file.txt', mode='w') as file_object:
         #    print(rule + '\n', file=file_object)
@@ -126,6 +147,8 @@ def exp2(rules, seed=0xBE_BAD_BAE):
         elapsed_mins = (end_time - start_time) / 60
 
         print(f'\nThe entire experiment took {elapsed_mins: .1f} minute(s).')
+    
+    print(f'\nThe output folder is at {folder}')
 
 
 def exp2_figs():
