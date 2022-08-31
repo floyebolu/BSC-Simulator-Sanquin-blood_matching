@@ -1,6 +1,7 @@
 import datetime
 import json
 import os
+from sys import stderr
 import time
 
 import matplotlib.pyplot as plt
@@ -151,61 +152,39 @@ def exp2(rules, seed=0xBE_BAD_BAE):
     print(f'\nThe output folder is at {folder}')
 
 
-def exp2_figs():
-    abod_df = pd.read_csv('out/experiments/exp2_ABOD_output.tsv', sep='\t', index_col=0)
-    limited_df = pd.read_csv('out/experiments/exp2_Limited_output.tsv', sep='\t', index_col=0)
-    extended_df = pd.read_csv('out/experiments/exp2_Extended_output.tsv', sep='\t', index_col=0)
+def exp2_figs(abod, limited, extended):
+    
+    abod_df = pd.read_csv(abod, sep='\t', index_col=0)
+    limited_df = pd.read_csv(limited, sep='\t', index_col=0)
+    extended_df = pd.read_csv(extended, sep='\t', index_col=0)
 
-    labels_mismatch = list(extended_df.columns)
-    labesl_allo = labels_mismatch[3:]
+    labels_mismatch = ["A", "B", "D", "C", "c", "E", "e", "K", "k", "Fya", "Fyb", "Jka", "Jkb", "M", "N", "S", "s"]
+    labels_allo = labels_mismatch[3:]
     x1 = np.arange(len(labels_mismatch))
-    x2 = np.arange(len(labesl_allo))
+    x2 = np.arange(len(labels_allo))
     width = 0.2
 
-    fig, ax = plt.subplots()
-    ax.bar(x1 - width, abod_df.loc['mismatch_avg'].to_numpy(), width, label='ABOD',
-           yerr=abod_df.loc['mismatch_stderr'].to_numpy())
-    ax.bar(x1, limited_df.loc['mismatch_avg'].to_numpy(), width, label='Limited',
-           yerr=limited_df.loc['mismatch_stderr'].to_numpy())
-    ax.bar(x1 + width, extended_df.loc['mismatch_avg'].to_numpy(), width, label='Extended',
-           yerr=extended_df.loc['mismatch_stderr'].to_numpy())
-    ax.set_ylabel('Number of mismatches')
-    ax.set_title('Mismatches by antigen and matching rule')
-    ax.set_xticks(x1)
-    ax.set_xticklabels(labels_mismatch)
-    ax.legend()
-    fig.tight_layout()
-    plt.show()
+    x = [x1, x1, x2]
+    met = ['mismatch', 'subs', 'allo']
+    ylabel = ['Number of mismatches', 'Number of substitutions', 'Expected number of alloimmunisations']
+    title = ['Mismatches by antigen and matching rule', 'Substitutions by antigen and matching rule', 'Expected alloimmunisations by antigen and matching rule']
+    xticks = [labels_mismatch, labels_mismatch, labels_allo]
 
-    fig, ax = plt.subplots(figsize=(15, 10))
-    ax.bar(x1 - width, abod_df.loc['subs_avg'].to_numpy(), width, label='ABOD',
-           yerr=abod_df.loc['subs_stderr'].to_numpy())
-    ax.bar(x1, limited_df.loc['subs_avg'].to_numpy(), width, label='Limited',
-           yerr=limited_df.loc['subs_stderr'].to_numpy())
-    ax.bar(x1 + width, extended_df.loc['subs_avg'].to_numpy(), width, label='Extended',
-           yerr=extended_df.loc['subs_stderr'].to_numpy())
-    ax.set_ylabel('Number of substitutions')
-    ax.set_title('Substitutions by antigen and matching rule')
-    ax.set_xticks(x1)
-    ax.set_xticklabels(labels_mismatch)
-    ax.legend()
-    fig.tight_layout()
-    plt.show()
-
-    fig, ax = plt.subplots(figsize=(15, 10))
-    ax.bar(x2 - width, abod_df.loc['allo_avg', labesl_allo].to_numpy(), width, label='ABOD',
-           yerr=abod_df.loc['allo_stderr', labesl_allo].to_numpy())
-    ax.bar(x2, limited_df.loc['allo_avg', labesl_allo].to_numpy(), width, label='Limited',
-           yerr=limited_df.loc['allo_stderr', labesl_allo].to_numpy())
-    ax.bar(x2 + width, extended_df.loc['allo_avg', labesl_allo].to_numpy(), width, label='Extended',
-           yerr=extended_df.loc['allo_stderr', labesl_allo].to_numpy())
-    ax.set_ylabel('Expected number of alloimmunisations')
-    ax.set_title('Expected alloimmunisations by antigen and matching rule')
-    ax.set_xticks(x2)
-    ax.set_xticklabels(labesl_allo)
-    ax.legend()
-    fig.tight_layout()
-    plt.show()
+    for i in range(len(x)):
+        fig, ax = plt.subplots(figsize=(12,8))
+        ax.bar(x[i] - width, abod_df.loc[met[i] + '_avg'].to_numpy(), width, label='ABOD',
+            yerr=abod_df.loc[met[i] + '_stderr'].to_numpy())
+        ax.bar(x[i], limited_df.loc[met[i] + '_avg'].to_numpy(), width, label='Limited',
+            yerr=limited_df.loc[met[i] + '_stderr'].to_numpy())
+        ax.bar(x[i] + width, extended_df.loc[met[i] + '_avg'].to_numpy(), width, label='Extended',
+            yerr=extended_df.loc[met[i] + '_stderr'].to_numpy())
+        ax.set_ylabel(ylabel[i])
+        ax.set_title(title[i])
+        ax.set_xticks(x[i])
+        ax.set_xticklabels(xticks[i])
+        ax.legend()
+        fig.tight_layout()
+        plt.show()
 
 
 def exp3(rules, seed=0xBE_BAD_BAE):
