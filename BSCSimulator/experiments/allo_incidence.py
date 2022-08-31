@@ -206,11 +206,11 @@ def exp3(rules, seed=0xBE_BAD_BAE):
         # stock = randint(24,25)
         _excess_supply = 3500 - 33*10
 
-        warm_up = 0
-        horizon = 7 * 6 * 4
+        warm_up = 7 * 6 * 4
+        horizon = 7 * 6 * 5
         cool_down = 0
 
-        replications = 3
+        replications = 1500
 
         antigens = Antigens(ANTIGENS, rule=matching_antigens, allo_Abs=allo_ab_data.values.flatten())
         antigens.allo_risk = immuno[antigens.antigen_index[3:]].to_numpy().flatten()
@@ -224,7 +224,7 @@ def exp3(rules, seed=0xBE_BAD_BAE):
 
         def supply(): return Supply(antigens, donor_data, stock, antigen_string=False)
         def matching(): return MatchingArea(algo='transport', antigens=antigens, matching_rule=rule)
-        def inventory(): return Inventory(35, 30_000)
+        def inventory(): return Inventory(35, 30_000 - 3500)
 
         manager = SimulationManager(antigens, demand, supply, matching, inventory,
                                     warm_up, horizon, cool_down, replications, seed)
