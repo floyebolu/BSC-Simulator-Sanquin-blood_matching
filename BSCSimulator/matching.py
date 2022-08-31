@@ -194,20 +194,21 @@ class MatchingArea:
         #    self.matches_costs = todays_matches_costs
         # else:
         #    self.matches_costs = np.vstack((self.matches_costs, todays_matches_costs))
-
+        self._todays_matches = matches
+        
         #Measure crossmatching
         self._measure_abod_crossmatch(di, pj, units_phen, reqs_phen)
 
-        self._todays_matches = matches
         return matches
 
     def update_matches(self, remove_dummy_demand=True):
-        self.num_matches += len(self._todays_matches)
+        # self.num_matches += len(self._todays_matches)
         if self._todays_matches.size > 0:
             _todays_matches = self._todays_matches
             if remove_dummy_demand:
                 _todays_matches = self._todays_matches[self._todays_matches[:, 0] >= 0]
             self.matches = np.vstack((self.matches, _todays_matches))
+            self.num_matches += len(_todays_matches)
             self.scd_shortages += 330 - len(_todays_matches)
         else:
             self.scd_shortages += 330
@@ -218,6 +219,7 @@ class MatchingArea:
         self.pending_requests = np.empty(shape=(0, 5), dtype=int)  # 5th column = matched or not
         self.pr_allo_abs = np.empty(shape=(0, len(self.antigens.alloantibody_freqs)), dtype=bool)
         self.immediately_unmet_requests = np.empty(shape=(0, 6), dtype=int)
+        self.num_matches = 0
 
     def push_update_to_inventory(self, inventory):
         if self._todays_matches.size <= 0:
@@ -247,9 +249,13 @@ class MatchingArea:
         stocks = [(units_phen==phen).all(axis=1).sum() for phen in phens]
         self.stock_levels.append(stocks)
 
-    def _measure_abod_crossmatch(self, i, j, units_phen, reqs_phen):
+    def _measure_abod_crossmatch(self, i, j, units_phen, reqs_phen, remove_dummy_demand=True):
         from BSCSimulator.util import list_of_permutations
         
+        if remove_dummy_demand:
+            i = i[self._todays_matches[:, 0] >= 0]
+            j = j[self._todays_matches[:, 0] >= 0]
+
         dons = units_phen[i, :3]
         pats = reqs_phen[j, :3]
         phens_joined = np.hstack((dons, pats))

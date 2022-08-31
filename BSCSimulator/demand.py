@@ -50,7 +50,7 @@ class Demand:
         result = tuple(result)
         self._request_id_ticker += num_requests
         self._add_to_total_demand(result)
-        result = self._inject_dummy_demand(result, True)
+        result = self._inject_dummy_demand(result, False)
         alloabs_mask = self._allo_antibodies(num_requests, rng)
         return result, alloabs_mask
 
