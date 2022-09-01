@@ -177,6 +177,11 @@ def exp2_figs(abod, limited, extended):
 
 def exp3(rules, seed=0xBE_BAD_BAE):
     start_time = time.time()
+    start_datetime = datetime.datetime.now().strftime('%Y%m%d-%H-%M')
+    print(f'\n###\nStarting Experiment 3 at {start_datetime} with rules:')
+    for rule in rules:
+        print(rule)
+    print()
     matching_rules = load_rule_sets('BSCSimulator/experiments/matching_rules.json')['MATCHING_RULES']
     donor_data = population_phenotype(ANTIGENS, 0.01, donor=True)
     patient_data = population_phenotype(ANTIGENS, 1.0)
@@ -210,8 +215,8 @@ def exp3(rules, seed=0xBE_BAD_BAE):
 
         manager = SimulationManager(antigens, demand, supply, matching, inventory,
                                     warm_up, horizon, cool_down, replications, seed)
-        manager.do_simulations()
-        # manager.do_simulations_parallel(10)
+        # manager.do_simulations()
+        manager.do_simulations_parallel(16)
         manager.statistics()
 
         pad = [0, 0, 0]

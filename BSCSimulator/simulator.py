@@ -1,3 +1,5 @@
+import time
+
 from multiprocess import Pool
 import numpy as np
 from tqdm import tqdm
@@ -50,7 +52,9 @@ class SimulationManager:
             _to_simulate.append(sim)
         
         p = Pool(workers)
-        _simulated = p.map(simulate, _to_simulate, self.n//workers)
+        _simulated = p.map(simulate, _to_simulate, chunksize=min(30,self.n//workers))
+        p.close()
+        p.terminate()
         self.simulations = _simulated
         
         return self.simulations
@@ -87,6 +91,7 @@ class SimulationManager:
 
 
 def simulate(sim):
+    time.sleep(0.2)
     sim.simulate()
     return sim
 

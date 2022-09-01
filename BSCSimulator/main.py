@@ -1,3 +1,5 @@
+import datetime
+import logging
 import os
 
 import numpy as np
@@ -8,6 +10,11 @@ from .experiments import exp1, exp2, exp3
 
 RANDOM_SEED = 20220228
 
+now = datetime.datetime.now().strftime('%Y%m%d')
+logging.basicConfig(filename=f'out/hpc_bsc_{now}.log', level=logging.DEBUG, 
+                    format='%(asctime)s %(levelname)s %(name)s %(message)s')
+logger=logging.getLogger(__name__)
+
 
 def main():
     # exp1()
@@ -16,4 +23,7 @@ def main():
     return
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except (Exception, KeyboardInterrupt):
+        logger.exception('Exiting due to error.')
