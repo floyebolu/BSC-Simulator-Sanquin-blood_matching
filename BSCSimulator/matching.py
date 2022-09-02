@@ -110,8 +110,10 @@ class MatchingArea:
         reqs_abs = np.ones((reqs_phen.shape[0], reqs_phen.shape[1] - 3), dtype=int)
         abs_idx = (reqs_phen[:, 3:] == 0) & reqs_ab_mask
         reqs_abs[abs_idx] = 0
-        # reqs_abo_abs_phens = np.hstack((reqs_phen[:, :3], reqs_abs))
-        reqs_abo_abs_phens = np.hstack((reqs_phen[:, :8], reqs_abs[:, 5:]))
+        if self.matching_rule == 'ABOD':
+            reqs_abo_abs_phens = np.hstack((reqs_phen[:, :3], reqs_abs))
+        else:
+            reqs_abo_abs_phens = np.hstack((reqs_phen[:, :8], reqs_abs[:, 5:]))
         reqs_abo_abs = self.antigens.binarray_to_int(reqs_abo_abs_phens)
 
         # ABOD stock levels over time horizon
