@@ -69,6 +69,11 @@ def exp1(rule='ABOD', seed=8204628):
 
 def exp2(rules, seed=0xBE_BAD_BAE):
     start_time = time.time()
+    start_datetime = datetime.datetime.now().strftime('%Y%m%d-%H-%M')
+    print(f'\n###\nStarting Experiment 2 at {start_datetime} with rules:')
+    for rule in rules:
+        print(rule)
+    print()
     matching_rules = load_rule_sets('BSCSimulator/experiments/matching_rules.json')['MATCHING_RULES']
     donor_data = population_phenotype(ANTIGENS, 0.01, donor=True)
     patient_data = population_phenotype(ANTIGENS, 1.0)
@@ -153,23 +158,24 @@ def exp2_figs(abod, limited, extended):
 
     x = [x1, x1, x2]
     met = ['mismatch', 'subs', 'allo']
-    ylabel = ['Number of mismatches', 'Number of substitutions', 'Expected number of alloimmunisations']
-    title = ['Mismatches by antigen and matching rule', 'Substitutions by antigen and matching rule',
-             'Expected alloimmunisations by antigen and matching rule']
+    ylabel = ['Expected number of mismatches', 'Expected number of substitutions', 'Expected number of alloimmunisations']
+    title = ['Mismatches per unit transfused by antigen and matching rule', 'Substitutions per unit transfused by antigen and matching rule',
+             'Alloimmunisations per unit transfused by antigen and matching rule']
     xticks = [labels_mismatch, labels_mismatch, labels_allo]
+    cols = xticks
 
     for i in range(len(x)):
         fig, ax = plt.subplots(figsize=(12, 8))
-        ax.bar(x[i] - width, abod_df.loc[met[i] + '_avg'].to_numpy(), width, label='ABOD',
-               yerr=abod_df.loc[met[i] + '_stderr'].to_numpy())
-        ax.bar(x[i], limited_df.loc[met[i] + '_avg'].to_numpy(), width, label='Limited',
-               yerr=limited_df.loc[met[i] + '_stderr'].to_numpy())
-        ax.bar(x[i] + width, extended_df.loc[met[i] + '_avg'].to_numpy(), width, label='Extended',
-               yerr=extended_df.loc[met[i] + '_stderr'].to_numpy())
-        ax.set_ylabel(ylabel[i])
-        ax.set_title(title[i])
+        ax.bar(x[i] - width, abod_df.loc[met[i] + '_avg', cols[i]].to_numpy(), width, label='ABOD',
+               yerr=abod_df.loc[met[i] + '_stderr', cols[i]].to_numpy())
+        ax.bar(x[i], limited_df.loc[met[i] + '_avg', cols[i]].to_numpy(), width, label='Limited',
+               yerr=limited_df.loc[met[i] + '_stderr', cols[i]].to_numpy())
+        ax.bar(x[i] + width, extended_df.loc[met[i] + '_avg', cols[i]].to_numpy(), width, label='Extended',
+               yerr=extended_df.loc[met[i] + '_stderr', cols[i]].to_numpy())
+        ax.set_ylabel(ylabel[i], fontsize=14)
+        ax.set_title(title[i], fontsize=18)
         ax.set_xticks(x[i])
-        ax.set_xticklabels(xticks[i])
+        ax.set_xticklabels(xticks[i], fontsize=14)
         ax.legend()
         fig.tight_layout()
         plt.show()
