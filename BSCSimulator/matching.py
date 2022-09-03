@@ -9,7 +9,7 @@ from .metrics import fifo_discount, immunogenicity, major_antigen_substitution, 
 
 class MatchingArea:
 
-    def __init__(self, algo=None, antigens: Antigens = None, matching_rule='ABOD') -> None:
+    def __init__(self, algo=None, antigens: Antigens = None, matching_rule='ABOD', anticipation=False) -> None:
         self.current_date = 0
         self.matches = np.empty((0, 5), dtype=int)  # ID demand, supply, date, type demand, supply
         self.pending_requests = np.empty(shape=(0, 5), dtype=int)  # 5th column = matched or not
@@ -25,6 +25,7 @@ class MatchingArea:
         self.abo_cm_counts = 0
         self.scd_shortages = 0
         self.pr_allo_abs = np.empty(shape=(0, len(self.antigens.alloantibody_freqs)), dtype=bool)
+        self.anticipation = anticipation
 
 
     def tick(self):
@@ -124,7 +125,12 @@ class MatchingArea:
         if self.matching_rule != 'ABOD':
             imm = immunogenicity(units_phen[:, minor], reqs_phen[:, minor], self.antigens.allo_risk[minor[3:]])
             subst = sum_of_substitutions(units_phen[:, minor], reqs_phen[:, minor], self.antigens.allo_risk[minor[3:]])
-        usab_diff = major_antigen_substitution(units_phen[:, major], reqs_phen[:, major])
+        if self.anticipation:
+            units_abod_ints = units[:, 1] >> self.antigens.vector_length - 3
+            reqs_abod_ints = reqs[:, 1] >> self.antigens.vector_length - 3
+            usab_diff = major_antigen_substitution(units_abod_ints, reqs_abod_ints, self.anticipation, self.antigens.population_abd_usabilities)
+        else:
+            usab_diff = major_antigen_substitution(units_phen[:, major], reqs_phen[:, major])
         fifo = fifo_discount(shelf_life + self.copy_of_inventory[:, 2] - self.current_date)[None, :]
         antigen_compatibility = not_compatible(reqs_abo_abs, units[:, 1][None, :], self.antigens.mask)
         abod_incompat_indices = antigen_compatibility > 0

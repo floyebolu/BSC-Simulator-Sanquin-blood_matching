@@ -14,7 +14,7 @@ from BSCSimulator.inventory import Inventory
 from BSCSimulator.matching import MatchingArea
 from BSCSimulator.simulator import Simulation, SimulationManager
 from BSCSimulator.supply import Supply
-from BSCSimulator.util import ANTIGENS, list_of_permutations, pad_abd_phenotypes, population_phenotype
+from BSCSimulator.util import ANTIGENS, abd_usability, list_of_permutations, pad_abd_phenotypes, population_phenotype
 
 
 def load_rule_sets(filename):
@@ -195,6 +195,7 @@ def exp3(rules, seed=0xBE_BAD_BAE):
     allo_ab_data = load_alloantibodies()
     data = (donor_data, patient_data)
     immuno = load_immunogenicity()
+    anticipation = True
 
     for rule in rules:
         matching_antigens = matching_rules[rule]['antigen_set']
@@ -210,13 +211,16 @@ def exp3(rules, seed=0xBE_BAD_BAE):
 
         replications = 1500
 
+        _anticipation = anticipation and rule == 'Extended'
+
+        Antigens.population_abd_usabilities = abd_usability()
         antigens = Antigens(ANTIGENS, rule=matching_antigens, allo_Abs=allo_ab_data.values.flatten())
         antigens.allo_risk = immuno[antigens.antigen_index[3:]].to_numpy().flatten()
 
         def demand(): return Demand(antigens, patient_data, appointments, units_per_appointment,
                                     antigen_string=False, dummy_data=dummy_data, dummy_extra_demand=_excess_supply)
         def supply(): return Supply(antigens, donor_data, stock, antigen_string=False)
-        def matching(): return MatchingArea(algo='transport', antigens=antigens, matching_rule=rule)
+        def matching(): return MatchingArea(algo='transport', antigens=antigens, matching_rule=rule, anticipation=_anticipation)
         def inventory(): return Inventory(35, 30_000 - 3500)
 
         manager = SimulationManager(antigens, demand, supply, matching, inventory,
