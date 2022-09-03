@@ -23,6 +23,10 @@ def phenotype_usability(supply, demand):
     usability = np.all(demand_rotated >= supply, axis=2).sum(axis=0) / usability_norm
     return usability
 
+def pop_phenotype_usability(abd_phenotypes, frequencies):
+    usability = frequencies[abd_phenotypes.flatten()]
+    return usability
+
 
 def receivability(supply, demand):
     assert len(supply.shape) == 2
@@ -65,9 +69,13 @@ def opportunity_cost(supply, demand, normalised=True):
     return oc
 
 
-def major_antigen_substitution(supply, demand):
-    Fsi = phenotype_usability(supply, demand)
-    Fsj = phenotype_usability(demand, demand)
+def major_antigen_substitution(supply, demand, population=False, pop_frequencies=None):
+    if population:
+        Fsi = pop_phenotype_usability(supply, pop_frequencies)
+        Fsj = pop_phenotype_usability(demand, pop_frequencies)
+    else:
+        Fsi = phenotype_usability(supply, demand)
+        Fsj = phenotype_usability(demand, demand)
     Fsj = Fsj[:, None]
     mas = Fsi - Fsj
     return mas
