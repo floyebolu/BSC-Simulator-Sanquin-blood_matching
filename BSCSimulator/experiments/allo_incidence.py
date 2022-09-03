@@ -67,7 +67,7 @@ def exp1(rule='ABOD', seed=8204628):
     return sim
 
 
-def exp2(rules, seed=0xBE_BAD_BAE):
+def exp2(rules, seed=0xBE_BAD_BAE, cpus=1):
     start_time = time.time()
     start_datetime = datetime.datetime.now().strftime('%Y%m%d-%H-%M')
     print(f'\n###\nStarting Experiment 2 at {start_datetime} with rules:')
@@ -104,8 +104,11 @@ def exp2(rules, seed=0xBE_BAD_BAE):
 
         manager = SimulationManager(antigens, demand, supply, matching, inventory,
                                     warm_up, horizon, cool_down, replications, seed)
-        # manager.do_simulations()
-        manager.do_simulations_parallel(16)
+        if cpus > 1:
+            manager.do_simulations_parallel(cpus)
+        else:
+            manager.do_simulations()
+        # manager.do_simulations_parallel(15)
         manager.statistics()
 
         pad = [0, 0, 0]
@@ -181,7 +184,7 @@ def exp2_figs(abod, limited, extended):
         plt.show()
 
 
-def exp3(rules, anticipation=False, seed=0xBE_BAD_BAE):
+def exp3(rules, anticipation=False, seed=0xBE_BAD_BAE, cpus=1):
     start_time = time.time()
     start_datetime = datetime.datetime.now().strftime('%Y%m%d-%H-%M')
     print(f'\n###\nStarting Experiment 3 at {start_datetime} with rules:')
@@ -224,8 +227,10 @@ def exp3(rules, anticipation=False, seed=0xBE_BAD_BAE):
 
         manager = SimulationManager(antigens, demand, supply, matching, inventory,
                                     warm_up, horizon, cool_down, replications, seed)
-        # manager.do_simulations()
-        manager.do_simulations_parallel(16)
+        if cpus > 1:
+            manager.do_simulations_parallel(cpus)
+        else:
+            manager.do_simulations()
         manager.statistics()
 
         pad = [0, 0, 0]
