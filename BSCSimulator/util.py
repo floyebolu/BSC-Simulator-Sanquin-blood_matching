@@ -54,6 +54,23 @@ def pad_abd_phenotypes(df, padding_length):
     return df
 
 
+def abd_usability():
+    pop_phens = population_phenotype(ANTIGENS[:3], 0.01, donor=True)
+    antints = pop_phens.phenotype_decimal.to_numpy().flatten()
+    phen_freqs = pop_phens.frequencies.to_numpy().flatten()
+    compatibility = [   [True] * 8,
+                        [False, True] * 4,
+                        [False, False, True, True] * 2,
+                        [False, False, False, True] * 2,
+                        [False] * 4 + [True] * 4,
+                        [False] * 4 + [False, True] * 2,
+                        [False] * 6 + [True] * 2,
+                        [False] * 6 + [False, True]
+                    ]
+    usability = [phen_freqs[compatibility[i]].sum() for i in range(8)]
+    return np.array(usability)
+
+
 def list_of_permutations(domain_list) -> list:
     prototype = []
     num_permutations = 1
