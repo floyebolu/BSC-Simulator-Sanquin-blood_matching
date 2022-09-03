@@ -181,7 +181,7 @@ def exp2_figs(abod, limited, extended):
         plt.show()
 
 
-def exp3(rules, seed=0xBE_BAD_BAE):
+def exp3(rules, anticipation=False, seed=0xBE_BAD_BAE):
     start_time = time.time()
     start_datetime = datetime.datetime.now().strftime('%Y%m%d-%H-%M')
     print(f'\n###\nStarting Experiment 3 at {start_datetime} with rules:')
@@ -195,7 +195,6 @@ def exp3(rules, seed=0xBE_BAD_BAE):
     allo_ab_data = load_alloantibodies()
     data = (donor_data, patient_data)
     immuno = load_immunogenicity()
-    anticipation = True
 
     for rule in rules:
         matching_antigens = matching_rules[rule]['antigen_set']
