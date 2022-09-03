@@ -17,7 +17,7 @@ def usability(supply, demand):
 def phenotype_usability(supply, demand):
     assert len(demand.shape) == 2
     usability_norm = len(demand)
-    supply - np.atleast_2d(supply)
+    supply = np.atleast_2d(supply)
     demand_3d = demand[:, :, None]
     demand_rotated = np.swapaxes(demand_3d, 1, 2)
     usability = np.all(demand_rotated >= supply, axis=2).sum(axis=0) / usability_norm
