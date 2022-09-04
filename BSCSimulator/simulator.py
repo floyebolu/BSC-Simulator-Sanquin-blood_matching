@@ -1,3 +1,4 @@
+import os
 import time
 
 from multiprocess import Pool
@@ -59,6 +60,48 @@ class SimulationManager:
         
         return self.simulations
 
+    def _pre_compute(self, i, seed):
+        rng = np.random.default_rng(seed)
+        clocks = [self.demand(), self.supply(), self.matching(), self.inventory()]
+        timing = [self.warm_up, self.horizon, self.cool_down]
+        sim = Simulation(self.antigens, *clocks, *timing, clocks, rng)
+        sim.pre_compute_random_vars()
+        time.sleep(0.001)
+
+        filename = f"{i:05d}_{seed:#X}_randvars"
+        filename = os.path.join(self.precompute_outfolder, filename)
+        np.savez_compressed(filename, **sim.precomputed_vars)
+        if i+1 % 10 == 0:
+            print(i, end=' >> ')
+        del sim
+        return filename
+
+    def do_precompute(self, workers=1):
+        _seed = self.seed
+        args = []
+        if workers > 1:
+            for i in range(self.n):
+                if i != 0:
+                    _seed = _seed + 17
+                self.seeds.append(_seed)
+                args.append((i, _seed))
+            
+            p = Pool(workers)
+            outs = p.starmap(self._pre_compute, args, self.n // workers)
+            p.close()
+            p.terminate()
+        else:
+            for i in tqdm(range(self.n)):
+                if i != 0:
+                    _seed = _seed + 17
+                self.seeds.append(_seed)
+                rng = np.random.default_rng(_seed)
+                clocks = [self.demand(), self.supply(), self.matching(), self.inventory()]
+                timing = [self.warm_up, self.horizon, self.cool_down]
+                sim = Simulation(self.antigens, *clocks, *timing, clocks, rng)
+                sim.pre_compute_random_vars()
+                self.simulations.append(sim)                        
+        return self.simulations
 
     def statistics(self):
         mismatch = []
@@ -113,6 +156,7 @@ class Simulation:
         self.time = 0
         self.stats = None
         self.failed = False
+        self.precomputed_vars = None
 
     def simulate(self):
         try:
@@ -158,3 +202,22 @@ class Simulation:
         stocks = np.array(self.matching.stock_levels)
         abo_cm = self.matching.abo_cm_counts
         self.stats = mismatches.mean(axis=0), cum_allo, substitutions.mean(axis=0), shortages, stocks, abo_cm
+
+    def pre_compute_random_vars(self):
+        starting_inventory = None
+        units = []
+        requests = []
+        requests_Abs = []
+        strides = []
+        while self.time < self.horizon:
+            self.tick()
+            if self.time == 1:
+                self.inventory.initialise_inventory(self.supply.supply, self.rng)
+                starting_inventory = self.inventory.store
+            donated_units = self.supply.supply(rng=self.rng)
+            units.append(donated_units)
+            new_requests, abs_mask = self.demand.demand(rng=self.rng)
+            requests.append(new_requests)
+            requests_Abs.append(abs_mask)
+            strides.append((len(donated_units), len(requests)))
+        self.precomputed_vars = {'start_inventory': np.vstack(starting_inventory), 'units': np.vstack(units), 'requests': np.vstack(requests), 'requests_Abs': np.vstack(requests_Abs), 'strides': np.vstack(strides)}

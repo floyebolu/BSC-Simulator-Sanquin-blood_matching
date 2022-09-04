@@ -278,6 +278,64 @@ def exp3(rules, anticipation=False, seed=0xBE_BAD_BAE, cpus=1):
     print(f'\nThe output folder is at {folder}')
 
 
+def precompute_exp3(rules, anticipation=False, seed=0xBE_BAD_BAE, cpus=1):
+    start_time = time.time()
+    start_datetime = datetime.datetime.now().strftime('%Y%m%d-%H-%M')
+    print(f'\n###\Pre-comuputing Experiment 3 at {start_datetime} with rules:')
+    for rule in rules:
+        print(rule)
+    print()
+    matching_rules = load_rule_sets('BSCSimulator/experiments/matching_rules.json')['MATCHING_RULES']
+    donor_data = population_phenotype(ANTIGENS, 0.01, donor=True)
+    patient_data = population_phenotype(ANTIGENS, 1.0)
+    dummy_data = pad_abd_phenotypes(population_phenotype(ANTIGENS[:3], 0.01), len(ANTIGENS) - 3)
+    allo_ab_data = load_alloantibodies()
+    data = (donor_data, patient_data)
+    immuno = load_immunogenicity()
+    folder = os.path.realpath('out/experiments/exp3/precompute/')
+    os.makedirs(folder, exist_ok=True)
+
+    for rule in rules:
+        matching_antigens = matching_rules[rule]['antigen_set']
+
+        appointments = randint(33, 34)
+        units_per_appointment = randint(10, 11)
+        stock = randint(3500, 3501)
+        _excess_supply = 3500 - 33*10
+
+        warm_up = 7 * 6 * 4
+        horizon = 7 * 6 * 5
+        cool_down = 0
+
+        replications = 15_00#0
+
+        _anticipation = anticipation and rule == 'Extended'
+
+        Antigens.population_abd_usabilities = abd_usability()
+        antigens = Antigens(ANTIGENS, rule=matching_antigens, allo_Abs=allo_ab_data.values.flatten())
+        antigens.allo_risk = immuno[antigens.antigen_index[3:]].to_numpy().flatten()
+
+        def demand(): return Demand(antigens, patient_data, appointments, units_per_appointment,
+                                    antigen_string=False, dummy_data=dummy_data, dummy_extra_demand=_excess_supply)
+        def supply(): return Supply(antigens, donor_data, stock, antigen_string=False)
+        def matching(): return MatchingArea(algo='transport', antigens=antigens, matching_rule=rule, anticipation=_anticipation)
+        def inventory(): return Inventory(35, 30_000 - 3500)
+
+        manager = SimulationManager(antigens, demand, supply, matching, inventory,
+                                    warm_up, horizon, cool_down, replications, seed)
+        manager.precompute_outfolder = folder
+        manager.do_precompute(cpus)
+        # manager.serialise_precomputations(folder)
+
+        end_time = time.time()
+        elapsed_mins = (end_time - start_time) / 60
+
+        print(f'\nThe precompute took {elapsed_mins: .1f} minute(s).')
+        break
+
+    print(f'\nThe output folder is at {folder}')
+
+
 def creator(constructor, *args, **kwargs):
 
     def constructor_func():
