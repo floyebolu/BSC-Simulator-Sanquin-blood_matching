@@ -35,6 +35,7 @@ class SimulationManager:
             clocks = [self.demand(), self.supply(), self.matching(), self.inventory()]
             timing = [self.warm_up, self.horizon, self.cool_down]
             sim = Simulation(self.antigens, *clocks, *timing, clocks, rng)
+            # sim.computed_vars_file = os.path.join(self.precompute_infolder, f'{i:05d}_{_seed:#X}_randvars.npz')
             sim.simulate()
             self.simulations.append(sim)
         return self.simulations
@@ -50,6 +51,7 @@ class SimulationManager:
             clocks = [self.demand(), self.supply(), self.matching(), self.inventory()]
             timing = [self.warm_up, self.horizon, self.cool_down]
             sim = Simulation(self.antigens, *clocks, *timing, clocks, rng)
+            # sim.computed_vars_file = os.path.join(self.precompute_infolder, f'{i:05d}_{_seed:#X}_randvars.npz')
             _to_simulate.append(sim)
         
         p = Pool(workers)
