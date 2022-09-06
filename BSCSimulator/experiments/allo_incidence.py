@@ -67,7 +67,7 @@ def exp1(rule='ABOD', seed=8204628):
     return sim
 
 
-def exp2(rules, seed=0xBE_BAD_BAE, cpus=1):
+def exp2(rules, seed=0xBE_BAD_BAE, cpus=1, use_dummy_demand=False):
     start_time = time.time()
     start_datetime = datetime.datetime.now().strftime('%Y%m%d-%H-%M')
     print(f'\n###\nStarting Experiment 2 at {start_datetime} with rules:')
@@ -77,6 +77,7 @@ def exp2(rules, seed=0xBE_BAD_BAE, cpus=1):
     matching_rules = load_rule_sets('BSCSimulator/experiments/matching_rules.json')['MATCHING_RULES']
     donor_data = population_phenotype(ANTIGENS, 0.01, donor=True)
     patient_data = population_phenotype(ANTIGENS, 1.0)
+    dummy_data = pad_abd_phenotypes(population_phenotype(ANTIGENS[:3], 0.01), len(ANTIGENS) - 3)
     allo_ab_data = load_alloantibodies()
     data = (donor_data, patient_data)
     immuno = load_immunogenicity()
@@ -87,6 +88,7 @@ def exp2(rules, seed=0xBE_BAD_BAE, cpus=1):
         appointments = randint(33, 34)
         units_per_appointment = randint(10, 11)
         stock = randint(30_000, 30_001)
+        _excess_supply = 3500 - 33*10
 
         warm_up = 0
         horizon = 1
@@ -97,7 +99,10 @@ def exp2(rules, seed=0xBE_BAD_BAE, cpus=1):
         antigens = Antigens(ANTIGENS, rule=matching_antigens, allo_Abs=allo_ab_data.values.flatten())
         antigens.allo_risk = immuno[antigens.antigen_index[3:]].to_numpy().flatten()
 
-        demand = lambda: Demand(antigens, patient_data, appointments, units_per_appointment, antigen_string=False)
+        if not use_dummy_demand:
+            dummy_data = None
+            _excess_supply = 0
+        demand = lambda: Demand(antigens, patient_data, appointments, units_per_appointment, antigen_string=False, dummy_data=dummy_data, dummy_extra_demand=_excess_supply)
         supply = lambda: Supply(antigens, donor_data, stock, antigen_string=False)
         matching = lambda: MatchingArea(algo='transport', antigens=antigens, matching_rule=rule)
         inventory = lambda: Inventory(35)
