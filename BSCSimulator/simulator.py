@@ -187,6 +187,7 @@ class Simulation:
                 self.matching.update_matches()
                 self.matching.push_update_to_inventory(self.inventory)
                 self.matching.remove_matched_requests()
+                self.matching.clear_forecasts()
 
                 if self.warm_up == self.time:
                     self.demand.total_requested_units = 0
@@ -249,10 +250,12 @@ class Simulation:
             self._loaded_vars.close()
     
     def get_n_days_forecast(self, n=1):
-        if self._loaded_vars is None:
+        if self._loaded_vars is None or self.time >= self.horizon:
             return
-        slice_start = self._loaded_vars_strides[self.time - 1]
-        slice_end = self._loaded_vars_strides[self.time - 1 + n]
+        start = self.time - 1
+        end = min(self.horizon, self.time - 1 + n)
+        slice_start = self._loaded_vars_strides[start]
+        slice_end = self._loaded_vars_strides[end]
         units = self._loaded_vars['units'][slice_start:slice_end, :]
         requests = self._loaded_vars['requests'][slice_start:slice_end, :]
         requests_Abs = self._loaded_vars['requests_Abs'][slice_start:slice_end, :]

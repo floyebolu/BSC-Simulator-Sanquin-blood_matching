@@ -26,6 +26,9 @@ class MatchingArea:
         self.scd_shortages = 0
         self.pr_allo_abs = np.empty(shape=(0, len(self.antigens.alloantibody_freqs)), dtype=bool)
         self.anticipation = anticipation
+        self.forecast_units = np.empty(shape=(0, 3), dtype=int)
+        self.forecast_requests = np.empty(shape=(0, 5), dtype=int)  # 5th column = matched or not
+        self.fr_allo_abs = np.empty(shape=(0, len(self.antigens.alloantibody_freqs)), dtype=bool)
 
 
     def tick(self):
@@ -63,8 +66,10 @@ class MatchingArea:
             abs_mask = np.full((len(demand), self.pr_allo_abs.shape[1]), False)
         self.pr_allo_abs = np.vstack((self.pr_allo_abs, abs_mask))
 
-    def get_forecasts(units, requests):
-        pass
+    def get_forecasts(self, units, requests):
+        self.forecast_units = units.copy()
+        self.forecast_requests = requests[0].copy()
+        self.fr_allo_abs = requests[1].copy()
 
     def matching_algorithm(self):
         if self.matching_algo is None or self.matching_algo == 'default':
@@ -103,6 +108,15 @@ class MatchingArea:
         reqs = self.pending_requests
         reqs_ab_mask = self.pr_allo_abs
         units = self.copy_of_inventory
+        num_f_units = 0
+        if self.anticipation and self.forecast_units.size > 0:
+            units = np.vstack((units, self.forecast_units))
+            num_f_units = len(self.forecast_requests)
+        num_f_reqs = 0
+        if self.anticipation and self.forecast_requests.size > 0:
+            reqs = np.vstack((reqs, self.forecast_requests))
+            reqs_ab_mask = np.vstack((reqs_ab_mask, self.fr_allo_abs))
+            num_f_reqs = len(self.forecast_requests)
         reqs_phen = self.antigens.convert_to_binarray(reqs[:, 1])
         units_phen = self.antigens.convert_to_binarray(units[:, 1])
         num_units = len(units_phen)
@@ -123,6 +137,7 @@ class MatchingArea:
         # ABOD stock levels over time horizon
         self._measure_stock_levels(units_phen[:, :3])
 
+        # Calculate components of cost function
         major = self.antigens.major_mask
         minor = self.antigens.minor_mask
         if self.matching_rule != 'ABOD':
@@ -132,9 +147,10 @@ class MatchingArea:
             units_abod_ints = units[:, 1] >> self.antigens.vector_length - 3
             reqs_abod_ints = reqs[:, 1] >> self.antigens.vector_length - 3
             usab_diff = major_antigen_substitution(units_abod_ints, reqs_abod_ints, self.anticipation, self.antigens.population_abd_usabilities)
+            fifo = fifo_discount(shelf_life + self.copy_of_inventory[:, 2] - self.current_date, shelf_life, reqs[:, 3])
         else:
             usab_diff = major_antigen_substitution(units_phen[:, major], reqs_phen[:, major])
-        fifo = fifo_discount(shelf_life + self.copy_of_inventory[:, 2] - self.current_date)[None, :]
+            fifo = fifo_discount(shelf_life + self.copy_of_inventory[:, 2] - self.current_date)
         antigen_compatibility = not_compatible(reqs_abo_abs, units[:, 1][None, :], self.antigens.mask)
         abod_incompat_indices = antigen_compatibility > 0
         incompat_indices = usab_diff < 0
@@ -150,7 +166,7 @@ class MatchingArea:
         # If there are no abod compatible units, a request is given something.
         # Need to force matcher to give a dummy unit in that case.
         # Do this by adding dummy units even when supply > demand
-        # Let's say a buffer of 15% of demand
+        # Let's say a buffer of 101% of demand
         buff = int(np.ceil(sum_reqs * 1.01))
         dummy_units = np.full(num_reqs, 1e16)
         cost_matrix = np.hstack((cost_matrix, dummy_units[:, None]))
@@ -164,13 +180,15 @@ class MatchingArea:
             dummy_reqs = np.full(num_units + 1, 0)
             cost_matrix = np.vstack((cost_matrix, dummy_reqs))
             reqs_hist = np.append(reqs_hist, sum_units - sum_reqs)
+        num_t_units = num_units - num_f_units
+        num_t_reqs = num_reqs - num_f_reqs
 
         num_iters = [10_000_000, 20_000_000, 50_000_000, 150_000_000]
         attempts = len(num_iters)
         for att, itern in enumerate(num_iters):
             try:
                 plan = ot.emd(units_hist, reqs_hist, cost_matrix.T, numItermax=itern)
-                _plan = plan[:num_units, :num_reqs].T
+                _plan = plan[:num_t_units, :num_t_reqs].T
                 assert not np.any(_plan[abod_incompat_indices] > 0)
                 break
             except AssertionError as e:
@@ -179,14 +197,14 @@ class MatchingArea:
                 else:
                     raise RuntimeError('Transport solver did not find optimum.') from e
 
-        _plan = plan[:num_units, :num_reqs].T
+        # _plan = plan[:num_units, :num_reqs].T
         i = np.arange(_plan.size).reshape(_plan.shape)
         i_match = i[_plan > 0]
-        di = i_match % num_units
-        pj = i_match // num_units
+        di = i_match % num_t_units
+        pj = i_match // num_t_units
 
         times = np.full(len(di), self.current_date, np.int64)[:, None]
-        reqs[:, 4] = _plan.sum(axis=1)
+        reqs[:num_t_reqs, 4] = _plan.sum(axis=1)
         matches = np.hstack((reqs[pj, 0:1], units[di, 0:1], times, reqs[pj, 1:2], units[di, 1:2]))
         self._todays_matches = matches
         
@@ -213,6 +231,11 @@ class MatchingArea:
         self.pr_allo_abs = np.empty(shape=(0, len(self.antigens.alloantibody_freqs)), dtype=bool)
         self.immediately_unmet_requests = np.empty(shape=(0, 6), dtype=int)
         self.num_matches = 0
+
+    def clear_forecasts(self):
+        self.forecast_units = np.empty(shape=(0, 3), dtype=int)
+        self.forecast_requests = np.empty(shape=(0, 5), dtype=int)  # 5th column = matched or not
+        self.fr_allo_abs = np.empty(shape=(0, len(self.antigens.alloantibody_freqs)), dtype=bool)
 
     def push_update_to_inventory(self, inventory):
         if self._todays_matches.size <= 0:
