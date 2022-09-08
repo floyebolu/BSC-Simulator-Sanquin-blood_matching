@@ -81,7 +81,20 @@ def major_antigen_substitution(supply, demand, population=False, pop_frequencies
     return mas
 
 
-def fifo_discount(shelf_life):
+def fifo_discount(shelf_life, max_life=35, reqs_dates=None):
+    if reqs_dates is None:
+        discount = _fifo_discount(shelf_life)
+        # Penalise forecasted units so they cannot be used for today's requests
+        discount[shelf_life > max_life] = -1e17
+        discount = discount[None, :]
+    else:
+        _shelf_life = shelf_life[None, :] - reqs_dates[:, None]
+        discount = _fifo_discount(_shelf_life)
+        discount[_shelf_life > max_life] = -1e17
+    return discount
+
+
+def _fifo_discount(shelf_life):
     discount = 0.5 ** (shelf_life / 5)
     return discount
 
