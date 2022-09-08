@@ -10,7 +10,7 @@ import traceback
 class SimulationManager:
 
     def __init__(self, antigens, demand, supply, matching, inventory, warm_up, horizon, cool_down,
-                 replications: int = 100, seed=0xBADBEEF) -> None:
+                 replications: int = 100, seed=0xBADBEEF, precomputed_infolder=None, future_demand=False, future_supply=False) -> None:
         self.n = replications
         self.antigens = antigens
         self.demand = demand
@@ -24,6 +24,9 @@ class SimulationManager:
         self.seed = seed
         self.seeds = []
         self.failures = {'num': 0, 'seeds': []}
+        self.precompute_infolder = precomputed_infolder
+        self.forecast_demand = future_demand
+        self.forecast_supply = future_supply
 
     def do_simulations(self):
         _seed = self.seed
@@ -35,7 +38,7 @@ class SimulationManager:
             clocks = [self.demand(), self.supply(), self.matching(), self.inventory()]
             timing = [self.warm_up, self.horizon, self.cool_down]
             sim = Simulation(self.antigens, *clocks, *timing, clocks, rng)
-            # sim.computed_vars_file = os.path.join(self.precompute_infolder, f'{i:05d}_{_seed:#X}_randvars.npz')
+            sim.computed_vars_file = os.path.join(self.precompute_infolder, f'{i:05d}_{_seed:#X}_randvars.npz')
             sim.simulate()
             self.simulations.append(sim)
         return self.simulations
@@ -51,7 +54,7 @@ class SimulationManager:
             clocks = [self.demand(), self.supply(), self.matching(), self.inventory()]
             timing = [self.warm_up, self.horizon, self.cool_down]
             sim = Simulation(self.antigens, *clocks, *timing, clocks, rng)
-            # sim.computed_vars_file = os.path.join(self.precompute_infolder, f'{i:05d}_{_seed:#X}_randvars.npz')
+            sim.computed_vars_file = os.path.join(self.precompute_infolder, f'{i:05d}_{_seed:#X}_randvars.npz')
             _to_simulate.append(sim)
         
         p = Pool(workers)
@@ -144,7 +147,7 @@ def simulate(sim):
 class Simulation:
 
     def __init__(self, antigens, demand, supply, matching, inventory, warm_up, horizon, cool_down,
-                 clocks=None, rng=None) -> None:
+                 clocks=None, rng=None, forecast_demand=False, forecast_supply=False) -> None:
         self.clocks = clocks if clocks is not None else [demand, supply, matching, inventory]
         self.warm_up = warm_up
         self.horizon = horizon
@@ -159,9 +162,14 @@ class Simulation:
         self.stats = None
         self.failed = False
         self.precomputed_vars = None
+        self.computed_vars_file = None
+        self._loaded_vars = None
+        self._loaded_vars_strides = None
+
 
     def simulate(self):
         try:
+            self._open_loaded_vars()
             while self.time < self.horizon:
                 self.tick()
                 if self.time == 1:
@@ -172,6 +180,9 @@ class Simulation:
                 new_requests, abs_mask = self.demand.demand(rng=self.rng)
                 self.matching.receive_new_requests(new_requests, abs_mask)
                 self.matching.get_inventory(self.inventory)
+                forecasts = self.get_n_days_forecast(1)
+                if forecasts is not None:
+                    self.matching.get_forecasts(*forecasts)
                 self.matching.matching_algorithm()
                 self.matching.update_matches()
                 self.matching.push_update_to_inventory(self.inventory)
@@ -185,6 +196,8 @@ class Simulation:
         except RuntimeError as e:
             self.failed = True
             traceback.print_exception(e)
+        finally:
+            self._close_loaded_vars()
 
     def tick(self):
         self.time += 1
@@ -223,3 +236,24 @@ class Simulation:
             requests_Abs.append(abs_mask)
             strides.append((len(donated_units), len(requests)))
         self.precomputed_vars = {'start_inventory': np.vstack(starting_inventory), 'units': np.vstack(units), 'requests': np.vstack(requests), 'requests_Abs': np.vstack(requests_Abs), 'strides': np.vstack(strides)}
+
+    def _open_loaded_vars(self):
+        if self.computed_vars_file is None:
+            return
+        self._loaded_vars = np.load(self.computed_vars_file, mmap_mode='r')
+        self._loaded_vars_strides = self._loaded_vars['strides'].cumsum(axis=0)
+
+    def _close_loaded_vars(self):
+        if self._loaded_vars is not None:
+            del self._loaded_vars_strides
+            self._loaded_vars.close()
+    
+    def get_n_days_forecast(self, n=1):
+        if self._loaded_vars is None:
+            return
+        slice_start = self._loaded_vars_strides[self.time - 1]
+        slice_end = self._loaded_vars_strides[self.time - 1 + n]
+        units = self._loaded_vars['units'][slice_start:slice_end, :]
+        requests = self._loaded_vars['requests'][slice_start:slice_end, :]
+        requests_Abs = self._loaded_vars['requests_Abs'][slice_start:slice_end, :]
+        return units, (requests, requests_Abs)

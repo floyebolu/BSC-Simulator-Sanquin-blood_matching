@@ -63,6 +63,9 @@ class MatchingArea:
             abs_mask = np.full((len(demand), self.pr_allo_abs.shape[1]), False)
         self.pr_allo_abs = np.vstack((self.pr_allo_abs, abs_mask))
 
+    def get_forecasts(units, requests):
+        pass
+
     def matching_algorithm(self):
         if self.matching_algo is None or self.matching_algo == 'default':
             return self.default_matching()
