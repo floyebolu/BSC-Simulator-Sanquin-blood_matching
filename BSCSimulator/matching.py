@@ -68,7 +68,10 @@ class MatchingArea:
 
     def get_forecasts(self, units, requests):
         self.forecast_units = units.copy()
-        self.forecast_requests = requests[0].copy()
+        # TODO: This needs to be handled in a better way
+        padding_shape = (requests[0].shape[0], 1)
+        padding = np.zeros(padding_shape, dtype=int)
+        self.forecast_requests = np.hstack((requests[0], padding))
         self.fr_allo_abs = requests[1].copy()
 
     def matching_algorithm(self):
@@ -111,7 +114,7 @@ class MatchingArea:
         num_f_units = 0
         if self.anticipation and self.forecast_units.size > 0:
             units = np.vstack((units, self.forecast_units))
-            num_f_units = len(self.forecast_requests)
+            num_f_units = len(self.forecast_units)
         num_f_reqs = 0
         if self.anticipation and self.forecast_requests.size > 0:
             reqs = np.vstack((reqs, self.forecast_requests))
@@ -122,7 +125,7 @@ class MatchingArea:
         num_units = len(units_phen)
         num_reqs = len(reqs_phen)
         units_hist = np.ones(num_units, np.int64)
-        reqs_hist = self.pending_requests[:, 2].astype(np.int64)
+        reqs_hist = reqs[:, 2].astype(np.int64)
         sum_reqs = reqs_hist.sum()
         # Alloantibodies
         reqs_abs = np.ones((reqs_phen.shape[0], reqs_phen.shape[1] - 3), dtype=int)
@@ -135,7 +138,7 @@ class MatchingArea:
         reqs_abo_abs = self.antigens.binarray_to_int(reqs_abo_abs_phens)
 
         # ABOD stock levels over time horizon
-        self._measure_stock_levels(units_phen[:, :3])
+        self._measure_stock_levels(units_phen[:num_units - num_f_units, :3])
 
         # Calculate components of cost function
         major = self.antigens.major_mask
@@ -147,10 +150,10 @@ class MatchingArea:
             units_abod_ints = units[:, 1] >> self.antigens.vector_length - 3
             reqs_abod_ints = reqs[:, 1] >> self.antigens.vector_length - 3
             usab_diff = major_antigen_substitution(units_abod_ints, reqs_abod_ints, self.anticipation, self.antigens.population_abd_usabilities)
-            fifo = fifo_discount(shelf_life + self.copy_of_inventory[:, 2] - self.current_date, shelf_life, reqs[:, 3])
+            fifo = fifo_discount(shelf_life + units[:, 2] - self.current_date, shelf_life, reqs[:, 3])
         else:
             usab_diff = major_antigen_substitution(units_phen[:, major], reqs_phen[:, major])
-            fifo = fifo_discount(shelf_life + self.copy_of_inventory[:, 2] - self.current_date)
+            fifo = fifo_discount(shelf_life + units[:, 2] - self.current_date)
         antigen_compatibility = not_compatible(reqs_abo_abs, units[:, 1][None, :], self.antigens.mask)
         abod_incompat_indices = antigen_compatibility > 0
         incompat_indices = usab_diff < 0
@@ -189,7 +192,7 @@ class MatchingArea:
             try:
                 plan = ot.emd(units_hist, reqs_hist, cost_matrix.T, numItermax=itern)
                 _plan = plan[:num_t_units, :num_t_reqs].T
-                assert not np.any(_plan[abod_incompat_indices] > 0)
+                assert not np.any(_plan[abod_incompat_indices[:num_t_reqs, :num_t_units]] > 0)
                 break
             except AssertionError as e:
                 if att + 1 < attempts:

@@ -203,6 +203,7 @@ def exp3(rules, anticipation=False, seed=0xBE_BAD_BAE, cpus=1):
     allo_ab_data = load_alloantibodies()
     data = (donor_data, patient_data)
     immuno = load_immunogenicity()
+    pre_compute_folder = os.path.realpath('out/experiments/exp3/precompute/')
 
     for rule in rules:
         matching_antigens = matching_rules[rule]['antigen_set']
@@ -230,8 +231,9 @@ def exp3(rules, anticipation=False, seed=0xBE_BAD_BAE, cpus=1):
         def matching(): return MatchingArea(algo='transport', antigens=antigens, matching_rule=rule, anticipation=_anticipation)
         def inventory(): return Inventory(35, 30_000 - 3500)
 
+        pre_compute_folder = pre_compute_folder if _anticipation else None
         manager = SimulationManager(antigens, demand, supply, matching, inventory,
-                                    warm_up, horizon, cool_down, replications, seed)
+                                    warm_up, horizon, cool_down, replications, seed, pre_compute_folder, _anticipation, _anticipation)
         if cpus > 1:
             manager.do_simulations_parallel(cpus)
         else:

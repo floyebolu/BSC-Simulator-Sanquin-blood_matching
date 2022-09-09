@@ -37,8 +37,8 @@ class SimulationManager:
             rng = np.random.default_rng(_seed)
             clocks = [self.demand(), self.supply(), self.matching(), self.inventory()]
             timing = [self.warm_up, self.horizon, self.cool_down]
-            sim = Simulation(self.antigens, *clocks, *timing, clocks, rng)
-            sim.computed_vars_file = os.path.join(self.precompute_infolder, f'{i:05d}_{_seed:#X}_randvars.npz')
+            sim = Simulation(self.antigens, *clocks, *timing, clocks, rng, self.forecast_demand, self.forecast_supply)
+            sim.computed_vars_file = None if self.precompute_infolder is None else os.path.join(self.precompute_infolder, f'{i:05d}_{_seed:#X}_randvars.npz')
             sim.simulate()
             self.simulations.append(sim)
         return self.simulations
@@ -53,8 +53,8 @@ class SimulationManager:
             rng = np.random.default_rng(_seed)
             clocks = [self.demand(), self.supply(), self.matching(), self.inventory()]
             timing = [self.warm_up, self.horizon, self.cool_down]
-            sim = Simulation(self.antigens, *clocks, *timing, clocks, rng)
-            sim.computed_vars_file = os.path.join(self.precompute_infolder, f'{i:05d}_{_seed:#X}_randvars.npz')
+            sim = Simulation(self.antigens, *clocks, *timing, clocks, rng, self.forecast_demand, self.forecast_supply)
+            sim.computed_vars_file = None if self.precompute_infolder is None else os.path.join(self.precompute_infolder, f'{i:05d}_{_seed:#X}_randvars.npz')
             _to_simulate.append(sim)
         
         p = Pool(workers)
@@ -235,14 +235,20 @@ class Simulation:
             new_requests, abs_mask = self.demand.demand(rng=self.rng)
             requests.append(new_requests)
             requests_Abs.append(abs_mask)
-            strides.append((len(donated_units), len(requests)))
+            # Fix for precompute vals
+            strides.append((len(donated_units), len(new_requests)))
         self.precomputed_vars = {'start_inventory': np.vstack(starting_inventory), 'units': np.vstack(units), 'requests': np.vstack(requests), 'requests_Abs': np.vstack(requests_Abs), 'strides': np.vstack(strides)}
 
     def _open_loaded_vars(self):
         if self.computed_vars_file is None:
             return
         self._loaded_vars = np.load(self.computed_vars_file, mmap_mode='r')
-        self._loaded_vars_strides = self._loaded_vars['strides'].cumsum(axis=0)
+        # Hack for fixing error with strides data
+        # TODO: Redo the precomputation so this hack can be removed
+        strides = self._loaded_vars['strides'].copy()
+        strides[:, 1] = 41
+        self._loaded_vars_strides = strides.cumsum(axis=0)
+        # self._loaded_vars_strides = self._loaded_vars['strides'].cumsum(axis=0)
 
     def _close_loaded_vars(self):
         if self._loaded_vars is not None:
@@ -256,7 +262,9 @@ class Simulation:
         end = min(self.horizon, self.time - 1 + n)
         slice_start = self._loaded_vars_strides[start]
         slice_end = self._loaded_vars_strides[end]
-        units = self._loaded_vars['units'][slice_start:slice_end, :]
-        requests = self._loaded_vars['requests'][slice_start:slice_end, :]
-        requests_Abs = self._loaded_vars['requests_Abs'][slice_start:slice_end, :]
+        units = self._loaded_vars['units'][slice_start[0]:slice_end[0], :]
+        # Hacky fixes
+        # TODO: Redo the precomputation so this hack can be removed
+        requests = self._loaded_vars['requests'][slice_start[1]:slice_end[1]-8, :]
+        requests_Abs = self._loaded_vars['requests_Abs'][slice_start[1]:slice_end[1]-8, :]
         return units, (requests, requests_Abs)
