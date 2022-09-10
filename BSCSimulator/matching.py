@@ -234,6 +234,7 @@ class MatchingArea:
         self.pr_allo_abs = np.empty(shape=(0, len(self.antigens.alloantibody_freqs)), dtype=bool)
         self.immediately_unmet_requests = np.empty(shape=(0, 6), dtype=int)
         self.num_matches = 0
+        self.scd_shortages = 0
 
     def clear_forecasts(self):
         self.forecast_units = np.empty(shape=(0, 3), dtype=int)
