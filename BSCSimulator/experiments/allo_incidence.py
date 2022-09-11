@@ -233,7 +233,7 @@ def exp3(rules, anticipation=False, seed=0xBE_BAD_BAE, cpus=1):
 
         pre_compute_folder = pre_compute_folder if _anticipation else None
         manager = SimulationManager(antigens, demand, supply, matching, inventory,
-                                    warm_up, horizon, cool_down, replications, seed, pre_compute_folder, _anticipation, _anticipation)
+                                    warm_up, horizon, cool_down, replications, seed, pre_compute_folder, _anticipation, False)
         if cpus > 1:
             manager.do_simulations_parallel(cpus)
         else:

@@ -150,7 +150,7 @@ class MatchingArea:
             units_abod_ints = units[:, 1] >> self.antigens.vector_length - 3
             reqs_abod_ints = reqs[:, 1] >> self.antigens.vector_length - 3
             usab_diff = major_antigen_substitution(units_abod_ints, reqs_abod_ints, self.anticipation, self.antigens.population_abd_usabilities)
-            fifo = fifo_discount(shelf_life + units[:, 2] - self.current_date, shelf_life, reqs[:, 3])
+            fifo = fifo_discount(shelf_life + units[:, 2] - self.current_date, shelf_life, reqs[:, 3] - self.current_date)
         else:
             usab_diff = major_antigen_substitution(units_phen[:, major], reqs_phen[:, major])
             fifo = fifo_discount(shelf_life + units[:, 2] - self.current_date)

@@ -165,6 +165,9 @@ class Simulation:
         self.computed_vars_file = None
         self._loaded_vars = None
         self._loaded_vars_strides = None
+        self._forecast_demand = forecast_demand
+        self._forecast_supply = forecast_supply
+        self._forecast_rng = np.random.default_rng(20220228)
 
 
     def simulate(self):
@@ -180,7 +183,8 @@ class Simulation:
                 new_requests, abs_mask = self.demand.demand(rng=self.rng)
                 self.matching.receive_new_requests(new_requests, abs_mask)
                 self.matching.get_inventory(self.inventory)
-                forecasts = self.get_n_days_forecast(1)
+                forecasts = self.get_n_days_forecast(7)
+                forecasts = self._randomise_forecast(forecasts, shows=1)
                 if forecasts is not None:
                     self.matching.get_forecasts(*forecasts)
                 self.matching.matching_algorithm()
@@ -268,3 +272,23 @@ class Simulation:
         requests = self._loaded_vars['requests'][slice_start[1]:slice_end[1]-8, :]
         requests_Abs = self._loaded_vars['requests_Abs'][slice_start[1]:slice_end[1]-8, :]
         return units, (requests, requests_Abs)
+
+    def _randomise_forecast(self, forecast, shows=0.8):
+        if forecast is None:
+            return forecast
+        units, (requests, requests_Abs) = forecast
+        all_units_false = np.full(len(units), False, dtype=bool)
+        all_reqs_false = np.full(len(requests), False, dtype=bool)
+        # TODO: Parameterise this, how many donors/patients from forecast are expected to show-up
+        num_show_units = int(shows * len(units))
+        chosen_units = self._forecast_rng.choice(len(units), num_show_units, replace=False)
+        num_show_reqs = int(shows * len(requests))
+        chosen_reqs = self._forecast_rng.choice(len(requests), num_show_reqs, replace=False)
+        if not self._forecast_supply:
+            chosen_units = all_units_false
+        if not self._forecast_demand:
+            chosen_reqs = all_reqs_false
+        show_units = units[chosen_units, :]
+        show_reqs = requests[chosen_reqs, :]
+        show_Abs = requests_Abs[chosen_reqs, :]
+        return show_units, (show_reqs, show_Abs)
