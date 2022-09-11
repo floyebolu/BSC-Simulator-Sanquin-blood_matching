@@ -259,7 +259,7 @@ class Simulation:
         if self._loaded_vars is None or self.time >= self.horizon:
             return
         start = self.time - 1
-        end = min(self.horizon, self.time - 1 + n)
+        end = min(self.horizon - 1, self.time - 1 + n)
         slice_start = self._loaded_vars_strides[start]
         slice_end = self._loaded_vars_strides[end]
         units = self._loaded_vars['units'][slice_start[0]:slice_end[0], :]
