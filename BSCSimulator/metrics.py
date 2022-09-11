@@ -95,7 +95,7 @@ def fifo_discount(shelf_life, max_life=35, reqs_dates=None):
 
 
 def _fifo_discount(shelf_life):
-    discount = 0.5 ** (shelf_life / 5)
+    discount = ne.evaluate( '0.5 ** (shelf_life / 5)' )
     return discount
 
 
