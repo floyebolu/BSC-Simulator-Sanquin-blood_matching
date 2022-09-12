@@ -271,6 +271,9 @@ class Simulation:
         # TODO: Redo the precomputation so this hack can be removed
         requests = self._loaded_vars['requests'][slice_start[1]:slice_end[1]-8, :]
         requests_Abs = self._loaded_vars['requests_Abs'][slice_start[1]:slice_end[1]-8, :]
+        non_dummy = requests[:, 0] != -1
+        requests = requests[non_dummy, :]
+        requests_Abs = requests_Abs[non_dummy, :]
         return units, (requests, requests_Abs)
 
     def _randomise_forecast(self, forecast, shows=0.8):
@@ -281,9 +284,17 @@ class Simulation:
         all_reqs_false = np.full(len(requests), False, dtype=bool)
         # TODO: Parameterise this, how many donors/patients from forecast are expected to show-up
         num_show_units = int(shows * len(units))
-        chosen_units = self._forecast_rng.choice(len(units), num_show_units, replace=False)
+        if num_show_units == len(units):
+            chosen_units = np.arange(num_show_units)
+        else:
+            chosen_units = self._forecast_rng.choice(len(units), num_show_units, replace=False)
+        
         num_show_reqs = int(shows * len(requests))
-        chosen_reqs = self._forecast_rng.choice(len(requests), num_show_reqs, replace=False)
+        if num_show_reqs == len(requests):
+            chosen_reqs = np.arange(num_show_reqs)
+        else:
+            chosen_reqs = self._forecast_rng.choice(len(requests), num_show_reqs, replace=False)
+        
         if not self._forecast_supply:
             chosen_units = all_units_false
         if not self._forecast_demand:
