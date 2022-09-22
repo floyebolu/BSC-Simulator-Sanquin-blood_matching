@@ -66,9 +66,9 @@ def antigen_distribution(donor=False):
                   [1, 1, 0.088, 0.020]])
 
     #               Fya Fyb Whi    Bla
-    Fy = np.array([[0,  0,  0.000, 0.000],
+    Fy = np.array([[0,  0,  0.000, 0.680],
                    [1,  0,  0.170, 0.090],
-                   [0,  1,  0.340, 0.900],
+                   [0,  1,  0.340, 0.220],
                    [1,  1,  0.490, 0.010]])
 
     #               Jka Jkb Whi    Bla
