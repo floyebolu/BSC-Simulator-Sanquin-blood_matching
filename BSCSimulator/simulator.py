@@ -183,6 +183,7 @@ class Simulation:
                 new_requests, abs_mask = self.demand.demand(rng=self.rng)
                 self.matching.receive_new_requests(new_requests, abs_mask)
                 self.matching.get_inventory(self.inventory)
+                # TODO: Extract days forecast and shows to constructor
                 forecasts = self.get_n_days_forecast(7)
                 forecasts = self._randomise_forecast(forecasts, shows=1)
                 if forecasts is not None:
