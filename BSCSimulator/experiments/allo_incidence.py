@@ -152,7 +152,7 @@ def exp2(rules, seed=0xBE_BAD_BAE, cpus=1, use_dummy_demand=False):
     print(f'\nThe output folder is at {folder}')
 
 
-def exp2_figs(abod, limited, extended):
+def exp2_figs(abod, limited, extended, prob_neg_phen=1, figsize=None):
 
     abod_df = pd.read_csv(abod, sep='\t', index_col=0)
     limited_df = pd.read_csv(limited, sep='\t', index_col=0)
@@ -164,27 +164,36 @@ def exp2_figs(abod, limited, extended):
     x2 = np.arange(len(labels_allo))
     width = 0.2
 
-    x = [x1, x1, x2]
+    x = [x2, x2, x2]
     met = ['mismatch', 'subs', 'allo']
-    ylabel = ['Expected number of mismatches', 'Expected number of substitutions', 'Expected number of alloimmunisations']
-    title = ['Mismatches per unit transfused by antigen and matching rule', 'Substitutions per unit transfused by antigen and matching rule',
-             'Alloimmunisations per unit transfused by antigen and matching rule']
-    xticks = [labels_mismatch, labels_mismatch, labels_allo]
+    ylabel = ['Probability of of mismatch', 'Expected number of substitutions', 'Expected number of alloimmunisations']
+    title = ['Mismatches in antigen-negative patients by antigen and matching rule', 'Substitutions per unit transfused by antigen and matching rule',
+             'Alloimmunisations by antigen and matching rule']
+    # xticks = [labels_mismatch, labels_mismatch, labels_allo]
+    xticks = [labels_allo, labels_allo, labels_allo]
     cols = xticks
 
     for i in range(len(x)):
-        fig, ax = plt.subplots(figsize=(12, 8))
-        ax.bar(x[i] - width, abod_df.loc[met[i] + '_avg', cols[i]].to_numpy(), width, label='ABOD',
-               yerr=abod_df.loc[met[i] + '_stderr', cols[i]].to_numpy())
-        ax.bar(x[i], limited_df.loc[met[i] + '_avg', cols[i]].to_numpy(), width, label='Limited',
-               yerr=limited_df.loc[met[i] + '_stderr', cols[i]].to_numpy())
-        ax.bar(x[i] + width, extended_df.loc[met[i] + '_avg', cols[i]].to_numpy(), width, label='Extended',
-               yerr=extended_df.loc[met[i] + '_stderr', cols[i]].to_numpy())
-        ax.set_ylabel(ylabel[i], fontsize=14)
-        ax.set_title(title[i], fontsize=18)
+        if met[i] == 'subs':
+            _neg_phen = 1
+        else:
+            _neg_phen = prob_neg_phen
+        # fig, ax = plt.subplots(figsize=(12, 8))
+        fig, ax = plt.subplots(figsize=figsize)
+        ax.bar(x[i] - width, abod_df.loc[met[i] + '_avg', cols[i]].to_numpy() / _neg_phen, width, label='ABOD',
+               yerr=abod_df.loc[met[i] + '_stderr', cols[i]].to_numpy() / _neg_phen)
+        ax.bar(x[i], limited_df.loc[met[i] + '_avg', cols[i]].to_numpy() / _neg_phen, width, label='Limited',
+               yerr=limited_df.loc[met[i] + '_stderr', cols[i]].to_numpy() / _neg_phen)
+        ax.bar(x[i] + width, extended_df.loc[met[i] + '_avg', cols[i]].to_numpy() / _neg_phen, width, label='Extended',
+               yerr=extended_df.loc[met[i] + '_stderr', cols[i]].to_numpy() / _neg_phen)
+        # ax.set_ylabel(ylabel[i], fontsize=14)
+        ax.set_ylabel(ylabel[i])
+        # ax.set_title(title[i], fontsize=18)
+        ax.set_title(title[i])
         ax.set_xticks(x[i])
-        ax.set_xticklabels(xticks[i], fontsize=14)
-        ax.legend()
+        # ax.set_xticklabels(xticks[i], fontsize=14)
+        ax.set_xticklabels(xticks[i])
+        ax.legend(bbox_to_anchor=(1.0, 1.0))
         fig.tight_layout()
         plt.show()
 
