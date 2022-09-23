@@ -93,7 +93,7 @@ def fifo_discount(shelf_life, max_life=35, reqs_dates=None):
         allocating_to_the_past = (shelf_life - max_life)[None, :] > reqs_dates[:, None]
         will_expire = _shelf_life < 0
         # discount[_shelf_life > max_life] = -1e17
-        discount[allocating_to_the_past] = -1e17
+        discount[allocating_to_the_past] = -1e24
         discount[will_expire] = -1e10
     return discount
 
