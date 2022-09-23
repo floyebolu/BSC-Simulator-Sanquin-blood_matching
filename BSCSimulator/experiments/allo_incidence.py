@@ -67,7 +67,7 @@ def exp1(rule='ABOD', seed=8204628):
     return sim
 
 
-def exp2(rules, seed=0xBE_BAD_BAE, cpus=1):
+def exp2(rules, seed=0xBE_BAD_BAE, cpus=1, use_dummy_demand=False):
     start_time = time.time()
     start_datetime = datetime.datetime.now().strftime('%Y%m%d-%H-%M')
     print(f'\n###\nStarting Experiment 2 at {start_datetime} with rules:')
@@ -77,6 +77,7 @@ def exp2(rules, seed=0xBE_BAD_BAE, cpus=1):
     matching_rules = load_rule_sets('BSCSimulator/experiments/matching_rules.json')['MATCHING_RULES']
     donor_data = population_phenotype(ANTIGENS, 0.01, donor=True)
     patient_data = population_phenotype(ANTIGENS, 1.0)
+    dummy_data = pad_abd_phenotypes(population_phenotype(ANTIGENS[:3], 0.01), len(ANTIGENS) - 3)
     allo_ab_data = load_alloantibodies()
     data = (donor_data, patient_data)
     immuno = load_immunogenicity()
@@ -87,6 +88,7 @@ def exp2(rules, seed=0xBE_BAD_BAE, cpus=1):
         appointments = randint(33, 34)
         units_per_appointment = randint(10, 11)
         stock = randint(30_000, 30_001)
+        _excess_supply = 3500 - 33*10
 
         warm_up = 0
         horizon = 1
@@ -97,7 +99,10 @@ def exp2(rules, seed=0xBE_BAD_BAE, cpus=1):
         antigens = Antigens(ANTIGENS, rule=matching_antigens, allo_Abs=allo_ab_data.values.flatten())
         antigens.allo_risk = immuno[antigens.antigen_index[3:]].to_numpy().flatten()
 
-        demand = lambda: Demand(antigens, patient_data, appointments, units_per_appointment, antigen_string=False)
+        if not use_dummy_demand:
+            dummy_data = None
+            _excess_supply = 0
+        demand = lambda: Demand(antigens, patient_data, appointments, units_per_appointment, antigen_string=False, dummy_data=dummy_data, dummy_extra_demand=_excess_supply)
         supply = lambda: Supply(antigens, donor_data, stock, antigen_string=False)
         matching = lambda: MatchingArea(algo='transport', antigens=antigens, matching_rule=rule)
         inventory = lambda: Inventory(35)
@@ -147,7 +152,7 @@ def exp2(rules, seed=0xBE_BAD_BAE, cpus=1):
     print(f'\nThe output folder is at {folder}')
 
 
-def exp2_figs(abod, limited, extended):
+def exp2_figs(abod, limited, extended, prob_neg_phen=1, figsize=None):
 
     abod_df = pd.read_csv(abod, sep='\t', index_col=0)
     limited_df = pd.read_csv(limited, sep='\t', index_col=0)
@@ -159,27 +164,36 @@ def exp2_figs(abod, limited, extended):
     x2 = np.arange(len(labels_allo))
     width = 0.2
 
-    x = [x1, x1, x2]
+    x = [x2, x2, x2]
     met = ['mismatch', 'subs', 'allo']
-    ylabel = ['Expected number of mismatches', 'Expected number of substitutions', 'Expected number of alloimmunisations']
-    title = ['Mismatches per unit transfused by antigen and matching rule', 'Substitutions per unit transfused by antigen and matching rule',
-             'Alloimmunisations per unit transfused by antigen and matching rule']
-    xticks = [labels_mismatch, labels_mismatch, labels_allo]
+    ylabel = ['Probability of of mismatch', 'Expected number of substitutions', 'Expected number of alloimmunisations']
+    title = ['Mismatches in antigen-negative patients by antigen and matching rule', 'Substitutions per unit transfused by antigen and matching rule',
+             'Alloimmunisations by antigen and matching rule']
+    # xticks = [labels_mismatch, labels_mismatch, labels_allo]
+    xticks = [labels_allo, labels_allo, labels_allo]
     cols = xticks
 
     for i in range(len(x)):
-        fig, ax = plt.subplots(figsize=(12, 8))
-        ax.bar(x[i] - width, abod_df.loc[met[i] + '_avg', cols[i]].to_numpy(), width, label='ABOD',
-               yerr=abod_df.loc[met[i] + '_stderr', cols[i]].to_numpy())
-        ax.bar(x[i], limited_df.loc[met[i] + '_avg', cols[i]].to_numpy(), width, label='Limited',
-               yerr=limited_df.loc[met[i] + '_stderr', cols[i]].to_numpy())
-        ax.bar(x[i] + width, extended_df.loc[met[i] + '_avg', cols[i]].to_numpy(), width, label='Extended',
-               yerr=extended_df.loc[met[i] + '_stderr', cols[i]].to_numpy())
-        ax.set_ylabel(ylabel[i], fontsize=14)
-        ax.set_title(title[i], fontsize=18)
+        if met[i] == 'subs':
+            _neg_phen = 1
+        else:
+            _neg_phen = prob_neg_phen
+        # fig, ax = plt.subplots(figsize=(12, 8))
+        fig, ax = plt.subplots(figsize=figsize)
+        ax.bar(x[i] - width, abod_df.loc[met[i] + '_avg', cols[i]].to_numpy() / _neg_phen, width, label='ABOD',
+               yerr=abod_df.loc[met[i] + '_stderr', cols[i]].to_numpy() / _neg_phen)
+        ax.bar(x[i], limited_df.loc[met[i] + '_avg', cols[i]].to_numpy() / _neg_phen, width, label='Limited',
+               yerr=limited_df.loc[met[i] + '_stderr', cols[i]].to_numpy() / _neg_phen)
+        ax.bar(x[i] + width, extended_df.loc[met[i] + '_avg', cols[i]].to_numpy() / _neg_phen, width, label='Extended',
+               yerr=extended_df.loc[met[i] + '_stderr', cols[i]].to_numpy() / _neg_phen)
+        # ax.set_ylabel(ylabel[i], fontsize=14)
+        ax.set_ylabel(ylabel[i])
+        # ax.set_title(title[i], fontsize=18)
+        ax.set_title(title[i])
         ax.set_xticks(x[i])
-        ax.set_xticklabels(xticks[i], fontsize=14)
-        ax.legend()
+        # ax.set_xticklabels(xticks[i], fontsize=14)
+        ax.set_xticklabels(xticks[i])
+        ax.legend(bbox_to_anchor=(1.0, 1.0))
         fig.tight_layout()
         plt.show()
 
@@ -198,6 +212,7 @@ def exp3(rules, anticipation=False, seed=0xBE_BAD_BAE, cpus=1):
     allo_ab_data = load_alloantibodies()
     data = (donor_data, patient_data)
     immuno = load_immunogenicity()
+    pre_compute_folder = os.path.realpath('out/experiments/exp3/precompute/')
 
     for rule in rules:
         matching_antigens = matching_rules[rule]['antigen_set']
@@ -225,8 +240,9 @@ def exp3(rules, anticipation=False, seed=0xBE_BAD_BAE, cpus=1):
         def matching(): return MatchingArea(algo='transport', antigens=antigens, matching_rule=rule, anticipation=_anticipation)
         def inventory(): return Inventory(35, 30_000 - 3500)
 
+        pre_compute_folder = pre_compute_folder if _anticipation else None
         manager = SimulationManager(antigens, demand, supply, matching, inventory,
-                                    warm_up, horizon, cool_down, replications, seed)
+                                    warm_up, horizon, cool_down, replications, seed, pre_compute_folder, _anticipation, False)
         if cpus > 1:
             manager.do_simulations_parallel(cpus)
         else:
@@ -274,6 +290,64 @@ def exp3(rules, anticipation=False, seed=0xBE_BAD_BAE, cpus=1):
         elapsed_mins = (end_time - start_time) / 60
 
         print(f'\nThe entire experiment took {elapsed_mins: .1f} minute(s).')
+
+    print(f'\nThe output folder is at {folder}')
+
+
+def precompute_exp3(rules, anticipation=False, seed=0xBE_BAD_BAE, cpus=1):
+    start_time = time.time()
+    start_datetime = datetime.datetime.now().strftime('%Y%m%d-%H-%M')
+    print(f'\n###\Pre-comuputing Experiment 3 at {start_datetime} with rules:')
+    for rule in rules:
+        print(rule)
+    print()
+    matching_rules = load_rule_sets('BSCSimulator/experiments/matching_rules.json')['MATCHING_RULES']
+    donor_data = population_phenotype(ANTIGENS, 0.01, donor=True)
+    patient_data = population_phenotype(ANTIGENS, 1.0)
+    dummy_data = pad_abd_phenotypes(population_phenotype(ANTIGENS[:3], 0.01), len(ANTIGENS) - 3)
+    allo_ab_data = load_alloantibodies()
+    data = (donor_data, patient_data)
+    immuno = load_immunogenicity()
+    folder = os.path.realpath('out/experiments/exp3/precompute/')
+    os.makedirs(folder, exist_ok=True)
+
+    for rule in rules:
+        matching_antigens = matching_rules[rule]['antigen_set']
+
+        appointments = randint(33, 34)
+        units_per_appointment = randint(10, 11)
+        stock = randint(3500, 3501)
+        _excess_supply = 3500 - 33*10
+
+        warm_up = 7 * 6 * 4
+        horizon = 7 * 6 * 5
+        cool_down = 0
+
+        replications = 15_00#0
+
+        _anticipation = anticipation and rule == 'Extended'
+
+        Antigens.population_abd_usabilities = abd_usability()
+        antigens = Antigens(ANTIGENS, rule=matching_antigens, allo_Abs=allo_ab_data.values.flatten())
+        antigens.allo_risk = immuno[antigens.antigen_index[3:]].to_numpy().flatten()
+
+        def demand(): return Demand(antigens, patient_data, appointments, units_per_appointment,
+                                    antigen_string=False, dummy_data=dummy_data, dummy_extra_demand=_excess_supply)
+        def supply(): return Supply(antigens, donor_data, stock, antigen_string=False)
+        def matching(): return MatchingArea(algo='transport', antigens=antigens, matching_rule=rule, anticipation=_anticipation)
+        def inventory(): return Inventory(35, 30_000 - 3500)
+
+        manager = SimulationManager(antigens, demand, supply, matching, inventory,
+                                    warm_up, horizon, cool_down, replications, seed)
+        manager.precompute_outfolder = folder
+        manager.do_precompute(cpus)
+        # manager.serialise_precomputations(folder)
+
+        end_time = time.time()
+        elapsed_mins = (end_time - start_time) / 60
+
+        print(f'\nThe precompute took {elapsed_mins: .1f} minute(s).')
+        break
 
     print(f'\nThe output folder is at {folder}')
 

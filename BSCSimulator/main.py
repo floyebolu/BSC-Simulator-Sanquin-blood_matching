@@ -5,7 +5,7 @@ import os
 import numpy as np
 import pandas as pd
 
-from .experiments import exp1, exp2, exp3
+from .experiments import exp1, exp2, exp3, precompute_exp3
 
 
 RANDOM_SEED = 20220228
@@ -18,8 +18,9 @@ logger=logging.getLogger(__name__)
 
 def main():
     # exp1()
-    # exp2(['Limited', 'Extended'])
-    exp3(['Extended'])
+    # exp2(['Extended', 'Limited', 'ABOD'])
+    # exp3(['Extended'], anticipation=True)
+    precompute_exp3(['Extended'], cpus=12)
     return
 
 if __name__ == "__main__":

@@ -55,7 +55,7 @@ def pad_abd_phenotypes(df, padding_length):
 
 
 def abd_usability():
-    pop_phens = population_phenotype(ANTIGENS[:3], 0.01, donor=True)
+    pop_phens = population_phenotype(ANTIGENS[:3], 0.1033)
     antints = pop_phens.phenotype_decimal.to_numpy().flatten()
     phen_freqs = pop_phens.frequencies.to_numpy().flatten()
     compatibility = [   [True] * 8,

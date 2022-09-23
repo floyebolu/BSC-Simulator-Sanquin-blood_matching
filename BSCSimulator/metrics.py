@@ -12,8 +12,6 @@ def usability(supply, demand):
     return usability
 
 
-# TODO: Seems like MIRAR is using probability of phenotype in population
-# and not probability of phenotype in demand/requested
 def phenotype_usability(supply, demand):
     assert len(demand.shape) == 2
     usability_norm = len(demand)
@@ -81,8 +79,25 @@ def major_antigen_substitution(supply, demand, population=False, pop_frequencies
     return mas
 
 
-def fifo_discount(shelf_life):
-    discount = 0.5 ** (shelf_life / 5)
+def fifo_discount(shelf_life, max_life=35, reqs_dates=None):
+    if reqs_dates is None:
+        discount = _fifo_discount(shelf_life)
+        # Penalise forecasted units so they cannot be used for today's requests
+        discount[shelf_life > max_life] = -1e17
+        discount = discount[None, :]
+    else:
+        _shelf_life = shelf_life[None, :] - reqs_dates[:, None]
+        discount = _fifo_discount(_shelf_life)
+        allocating_to_the_past = (shelf_life - max_life)[None, :] > reqs_dates[:, None]
+        will_expire = _shelf_life < 0
+        # discount[_shelf_life > max_life] = -1e17
+        discount[allocating_to_the_past] = -1e24
+        discount[will_expire] = -1e10
+    return discount
+
+
+def _fifo_discount(shelf_life):
+    discount = ne.evaluate( '0.5 ** (shelf_life / 5)' )
     return discount
 
 
