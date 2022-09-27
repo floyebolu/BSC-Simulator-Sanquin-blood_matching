@@ -1,16 +1,17 @@
 import os
 import time
-
-from multiprocess import Pool
-import numpy as np
-from tqdm import tqdm
 import traceback
+
+import numpy as np
+from multiprocess import Pool
+from tqdm import tqdm
 
 
 class SimulationManager:
 
     def __init__(self, antigens, demand, supply, matching, inventory, warm_up, horizon, cool_down,
-                 replications: int = 100, seed=0xBADBEEF, precomputed_infolder=None, future_demand=False, future_supply=False) -> None:
+                 replications: int = 100, seed=0xBADBEEF, precomputed_infolder=None, future_demand=False,
+                 future_supply=False) -> None:
         self.n = replications
         self.antigens = antigens
         self.demand = demand
@@ -38,7 +39,8 @@ class SimulationManager:
             clocks = [self.demand(), self.supply(), self.matching(), self.inventory()]
             timing = [self.warm_up, self.horizon, self.cool_down]
             sim = Simulation(self.antigens, *clocks, *timing, clocks, rng, self.forecast_demand, self.forecast_supply)
-            sim.computed_vars_file = None if self.precompute_infolder is None else os.path.join(self.precompute_infolder, f'{i:05d}_{_seed:#X}_randvars.npz')
+            sim.computed_vars_file = None if self.precompute_infolder is None else os.path.join(
+                self.precompute_infolder, f'{i:05d}_{_seed:#X}_randvars.npz')
             sim.simulate()
             self.simulations.append(sim)
         return self.simulations
@@ -54,15 +56,16 @@ class SimulationManager:
             clocks = [self.demand(), self.supply(), self.matching(), self.inventory()]
             timing = [self.warm_up, self.horizon, self.cool_down]
             sim = Simulation(self.antigens, *clocks, *timing, clocks, rng, self.forecast_demand, self.forecast_supply)
-            sim.computed_vars_file = None if self.precompute_infolder is None else os.path.join(self.precompute_infolder, f'{i:05d}_{_seed:#X}_randvars.npz')
+            sim.computed_vars_file = None if self.precompute_infolder is None else os.path.join(
+                self.precompute_infolder, f'{i:05d}_{_seed:#X}_randvars.npz')
             _to_simulate.append(sim)
-        
+
         p = Pool(workers)
-        _simulated = p.map(simulate, _to_simulate, chunksize=min(30,self.n//workers))
+        _simulated = p.map(simulate, _to_simulate, chunksize=min(30, self.n // workers))
         p.close()
         p.terminate()
         self.simulations = _simulated
-        
+
         return self.simulations
 
     def _pre_compute(self, i, seed):
@@ -76,7 +79,7 @@ class SimulationManager:
         filename = f"{i:05d}_{seed:#X}_randvars"
         filename = os.path.join(self.precompute_outfolder, filename)
         np.savez_compressed(filename, **sim.precomputed_vars)
-        if i+1 % 10 == 0:
+        if i + 1 % 10 == 0:
             print(i, end=' >> ')
         del sim
         return filename
@@ -90,7 +93,7 @@ class SimulationManager:
                     _seed = _seed + 17
                 self.seeds.append(_seed)
                 args.append((i, _seed))
-            
+
             p = Pool(workers)
             outs = p.starmap(self._pre_compute, args, self.n // workers)
             p.close()
@@ -105,7 +108,7 @@ class SimulationManager:
                 timing = [self.warm_up, self.horizon, self.cool_down]
                 sim = Simulation(self.antigens, *clocks, *timing, clocks, rng)
                 sim.pre_compute_random_vars()
-                self.simulations.append(sim)                        
+                self.simulations.append(sim)
         return self.simulations
 
     def statistics(self):
@@ -168,7 +171,6 @@ class Simulation:
         self._forecast_demand = forecast_demand
         self._forecast_supply = forecast_supply
         self._forecast_rng = np.random.default_rng(20220228)
-
 
     def simulate(self):
         try:
@@ -242,7 +244,9 @@ class Simulation:
             requests_Abs.append(abs_mask)
             # Fix for precompute vals
             strides.append((len(donated_units), len(new_requests)))
-        self.precomputed_vars = {'start_inventory': np.vstack(starting_inventory), 'units': np.vstack(units), 'requests': np.vstack(requests), 'requests_Abs': np.vstack(requests_Abs), 'strides': np.vstack(strides)}
+        self.precomputed_vars = {'start_inventory': np.vstack(starting_inventory), 'units': np.vstack(units),
+                                 'requests': np.vstack(requests), 'requests_Abs': np.vstack(requests_Abs),
+                                 'strides': np.vstack(strides)}
 
     def _open_loaded_vars(self):
         if self.computed_vars_file is None:
@@ -259,7 +263,7 @@ class Simulation:
         if self._loaded_vars is not None:
             del self._loaded_vars_strides
             self._loaded_vars.close()
-    
+
     def get_n_days_forecast(self, n=1):
         if self._loaded_vars is None or self.time >= self.horizon:
             return
@@ -270,8 +274,8 @@ class Simulation:
         units = self._loaded_vars['units'][slice_start[0]:slice_end[0], :]
         # Hacky fixes
         # TODO: Redo the precomputation so this hack can be removed
-        requests = self._loaded_vars['requests'][slice_start[1]:slice_end[1]-8, :]
-        requests_Abs = self._loaded_vars['requests_Abs'][slice_start[1]:slice_end[1]-8, :]
+        requests = self._loaded_vars['requests'][slice_start[1]:slice_end[1] - 8, :]
+        requests_Abs = self._loaded_vars['requests_Abs'][slice_start[1]:slice_end[1] - 8, :]
         non_dummy = requests[:, 0] != -1
         requests = requests[non_dummy, :]
         requests_Abs = requests_Abs[non_dummy, :]
@@ -289,13 +293,13 @@ class Simulation:
             chosen_units = np.arange(num_show_units)
         else:
             chosen_units = self._forecast_rng.choice(len(units), num_show_units, replace=False)
-        
+
         num_show_reqs = int(shows * len(requests))
         if num_show_reqs == len(requests):
             chosen_reqs = np.arange(num_show_reqs)
         else:
             chosen_reqs = self._forecast_rng.choice(len(requests), num_show_reqs, replace=False)
-        
+
         if not self._forecast_supply:
             chosen_units = all_units_false
         if not self._forecast_demand:
