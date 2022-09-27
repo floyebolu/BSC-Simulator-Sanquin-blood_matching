@@ -1,5 +1,5 @@
-import numpy as np
 import numexpr as ne
+import numpy as np
 
 
 def usability(supply, demand):
@@ -20,6 +20,7 @@ def phenotype_usability(supply, demand):
     demand_rotated = np.swapaxes(demand_3d, 1, 2)
     usability = np.all(demand_rotated >= supply, axis=2).sum(axis=0) / usability_norm
     return usability
+
 
 def pop_phenotype_usability(abd_phenotypes, frequencies):
     usability = frequencies[abd_phenotypes.flatten()]
@@ -97,7 +98,7 @@ def fifo_discount(shelf_life, max_life=35, reqs_dates=None):
 
 
 def _fifo_discount(shelf_life):
-    discount = ne.evaluate( '0.5 ** (shelf_life / 5)' )
+    discount = ne.evaluate('0.5 ** (shelf_life / 5)')
     return discount
 
 
