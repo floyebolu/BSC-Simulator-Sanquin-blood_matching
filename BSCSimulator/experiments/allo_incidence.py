@@ -88,7 +88,7 @@ def exp2(rules, seed=0xBE_BAD_BAE, cpus=1, use_dummy_demand=False):
         appointments = randint(33, 34)
         units_per_appointment = randint(10, 11)
         stock = randint(30_000, 30_001)
-        _excess_supply = 3500 - 33*10
+        _excess_supply = 3500 - 33 * 10
 
         warm_up = 0
         horizon = 1
@@ -102,7 +102,8 @@ def exp2(rules, seed=0xBE_BAD_BAE, cpus=1, use_dummy_demand=False):
         if not use_dummy_demand:
             dummy_data = None
             _excess_supply = 0
-        demand = lambda: Demand(antigens, patient_data, appointments, units_per_appointment, antigen_string=False, dummy_data=dummy_data, dummy_extra_demand=_excess_supply)
+        demand = lambda: Demand(antigens, patient_data, appointments, units_per_appointment, antigen_string=False,
+                                dummy_data=dummy_data, dummy_extra_demand=_excess_supply)
         supply = lambda: Supply(antigens, donor_data, stock, antigen_string=False)
         matching = lambda: MatchingArea(algo='transport', antigens=antigens, matching_rule=rule)
         inventory = lambda: Inventory(35)
@@ -134,7 +135,7 @@ def exp2(rules, seed=0xBE_BAD_BAE, cpus=1, use_dummy_demand=False):
         df.to_csv(file, sep='\t')
 
         cols = [' to '.join(com) for com in list_of_permutations(
-            [('O-', 'O+', 'B-', 'B+', 'A-', 'A+', 'AB-', 'AB+')]*2)]
+            [('O-', 'O+', 'B-', 'B+', 'A-', 'A+', 'AB-', 'AB+')] * 2)]
         df3 = pd.DataFrame(manager.abo_cm, columns=cols)
         file3 = os.path.join(folder, rule + now.strftime('%H-%M_abocm.tsv'))
         df3.to_csv(file3, sep='\t')
@@ -167,7 +168,8 @@ def exp2_figs(abod, limited, extended, prob_neg_phen=1, figsize=None):
     x = [x2, x2, x2]
     met = ['mismatch', 'subs', 'allo']
     ylabel = ['Probability of of mismatch', 'Expected number of substitutions', 'Expected number of alloimmunisations']
-    title = ['Mismatches in antigen-negative patients by antigen and matching rule', 'Substitutions per unit transfused by antigen and matching rule',
+    title = ['Mismatches in antigen-negative patients by antigen and matching rule',
+             'Substitutions per unit transfused by antigen and matching rule',
              'Alloimmunisations by antigen and matching rule']
     # xticks = [labels_mismatch, labels_mismatch, labels_allo]
     xticks = [labels_allo, labels_allo, labels_allo]
@@ -220,7 +222,7 @@ def exp3(rules, anticipation=False, seed=0xBE_BAD_BAE, cpus=1):
         appointments = randint(33, 34)
         units_per_appointment = randint(10, 11)
         stock = randint(3500, 3501)
-        _excess_supply = 3500 - 33*10
+        _excess_supply = 3500 - 33 * 10
 
         warm_up = 7 * 6 * 4
         horizon = 7 * 6 * 5
@@ -234,15 +236,23 @@ def exp3(rules, anticipation=False, seed=0xBE_BAD_BAE, cpus=1):
         antigens = Antigens(ANTIGENS, rule=matching_antigens, allo_Abs=allo_ab_data.values.flatten())
         antigens.allo_risk = immuno[antigens.antigen_index[3:]].to_numpy().flatten()
 
-        def demand(): return Demand(antigens, patient_data, appointments, units_per_appointment,
-                                    antigen_string=False, dummy_data=dummy_data, dummy_extra_demand=_excess_supply)
-        def supply(): return Supply(antigens, donor_data, stock, antigen_string=False)
-        def matching(): return MatchingArea(algo='transport', antigens=antigens, matching_rule=rule, anticipation=_anticipation)
-        def inventory(): return Inventory(35, 30_000 - 3500)
+        def demand():
+            return Demand(antigens, patient_data, appointments, units_per_appointment,
+                          antigen_string=False, dummy_data=dummy_data, dummy_extra_demand=_excess_supply)
+
+        def supply():
+            return Supply(antigens, donor_data, stock, antigen_string=False)
+
+        def matching():
+            return MatchingArea(algo='transport', antigens=antigens, matching_rule=rule, anticipation=_anticipation)
+
+        def inventory():
+            return Inventory(35, 30_000 - 3500)
 
         pre_compute_folder = pre_compute_folder if _anticipation else None
         manager = SimulationManager(antigens, demand, supply, matching, inventory,
-                                    warm_up, horizon, cool_down, replications, seed, pre_compute_folder, _anticipation, False)
+                                    warm_up, horizon, cool_down, replications, seed, pre_compute_folder, _anticipation,
+                                    False)
         if cpus > 1:
             manager.do_simulations_parallel(cpus)
         else:
@@ -276,7 +286,7 @@ def exp3(rules, anticipation=False, seed=0xBE_BAD_BAE, cpus=1):
         df2.to_csv(file2, sep='\t')
 
         cols = [' to '.join(com) for com in list_of_permutations(
-            [('O-', 'O+', 'B-', 'B+', 'A-', 'A+', 'AB-', 'AB+')]*2)]
+            [('O-', 'O+', 'B-', 'B+', 'A-', 'A+', 'AB-', 'AB+')] * 2)]
         df3 = pd.DataFrame(manager.abo_cm, columns=cols)
         file3 = os.path.join(folder, rule + now.strftime('%H-%M_abocm.tsv'))
         df3.to_csv(file3, sep='\t')
@@ -317,7 +327,7 @@ def precompute_exp3(rules, anticipation=False, seed=0xBE_BAD_BAE, cpus=1):
         appointments = randint(33, 34)
         units_per_appointment = randint(10, 11)
         stock = randint(3500, 3501)
-        _excess_supply = 3500 - 33*10
+        _excess_supply = 3500 - 33 * 10
 
         warm_up = 7 * 6 * 4
         horizon = 7 * 6 * 5
@@ -333,8 +343,12 @@ def precompute_exp3(rules, anticipation=False, seed=0xBE_BAD_BAE, cpus=1):
 
         def demand(): return Demand(antigens, patient_data, appointments, units_per_appointment,
                                     antigen_string=False, dummy_data=dummy_data, dummy_extra_demand=_excess_supply)
+
         def supply(): return Supply(antigens, donor_data, stock, antigen_string=False)
-        def matching(): return MatchingArea(algo='transport', antigens=antigens, matching_rule=rule, anticipation=_anticipation)
+
+        def matching(): return MatchingArea(algo='transport', antigens=antigens, matching_rule=rule,
+                                            anticipation=_anticipation)
+
         def inventory(): return Inventory(35, 30_000 - 3500)
 
         manager = SimulationManager(antigens, demand, supply, matching, inventory,
@@ -353,7 +367,6 @@ def precompute_exp3(rules, anticipation=False, seed=0xBE_BAD_BAE, cpus=1):
 
 
 def creator(constructor, *args, **kwargs):
-
     def constructor_func():
         return constructor(*args, **kwargs)
 
