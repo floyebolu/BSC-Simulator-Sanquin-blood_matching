@@ -3,7 +3,8 @@ import numpy as np
 
 class Demand:
 
-    def __init__(self, antigens=None, data=None, num_requests_rv=None, num_units_rv=None, antigen_string=True, dummy_data=None, dummy_extra_demand=0):
+    def __init__(self, antigens=None, data=None, num_requests_rv=None, num_units_rv=None, antigen_string=True,
+                 dummy_data=None, dummy_extra_demand=0):
         self.antigens = antigens
         self.data = data
         self.current_date = 0
@@ -65,9 +66,9 @@ class Demand:
             return None
         units = np.round(data.iloc[:, 1].to_numpy() * sum_demand).astype(int)
         phens = data.iloc[:, 0].to_numpy()
-        ids = np.full((len(data),1), -1, dtype=int)
+        ids = np.full((len(data), 1), -1, dtype=int)
         times = ids + 2
-        result = np.hstack((ids, phens[:,None], units[:, None], times))
+        result = np.hstack((ids, phens[:, None], units[:, None], times))
         return result
 
     def _inject_dummy_demand(self, generated_demand, add_to_tot_demand=False):
