@@ -123,7 +123,7 @@ class Antigens:
         return ints
 
     @classmethod
-    def read_population_frequencies(cls, input_file='BSCSimulator/population_phenotype_frequencies.txt'):
+    def read_population_frequencies(cls, input_file='BSCSimulator/population_phenotype_frequencies.tsv'):
         input_file = os.path.realpath(input_file)
         cls.population_frequencies = pd.read_csv(input_file, sep='\t')
 
