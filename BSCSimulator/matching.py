@@ -30,7 +30,6 @@ class MatchingArea:
         self.forecast_requests = np.empty(shape=(0, 5), dtype=int)  # 5th column = matched or not
         self.fr_allo_abs = np.empty(shape=(0, len(self.antigens.alloantibody_freqs)), dtype=bool)
 
-
     def tick(self):
         self.current_date += 1
 
@@ -149,8 +148,10 @@ class MatchingArea:
         if self.anticipation:
             units_abod_ints = units[:, 1] >> self.antigens.vector_length - 3
             reqs_abod_ints = reqs[:, 1] >> self.antigens.vector_length - 3
-            usab_diff = major_antigen_substitution(units_abod_ints, reqs_abod_ints, self.anticipation, self.antigens.population_abd_usabilities)
-            fifo = fifo_discount(shelf_life + units[:, 2] - self.current_date, shelf_life, reqs[:, 3] - self.current_date)
+            usab_diff = major_antigen_substitution(units_abod_ints, reqs_abod_ints, self.anticipation,
+                                                   self.antigens.population_abd_usabilities)
+            fifo = fifo_discount(shelf_life + units[:, 2] - self.current_date, shelf_life,
+                                 reqs[:, 3] - self.current_date)
         else:
             usab_diff = major_antigen_substitution(units_phen[:, major], reqs_phen[:, major])
             fifo = fifo_discount(shelf_life + units[:, 2] - self.current_date)
@@ -210,8 +211,8 @@ class MatchingArea:
         reqs[:num_t_reqs, 4] = _plan.sum(axis=1)
         matches = np.hstack((reqs[pj, 0:1], units[di, 0:1], times, reqs[pj, 1:2], units[di, 1:2]))
         self._todays_matches = matches
-        
-        #Measure crossmatching
+
+        # Measure crossmatching
         self._measure_abod_crossmatch(di, pj, units_phen, reqs_phen)
 
         return matches
@@ -263,13 +264,13 @@ class MatchingArea:
     def _measure_stock_levels(self, units_phen):
         if self.current_date <= 1:
             self.stock_levels = []
-        phens = np.array([[1,0,1],[1,0,0],[0,1,1],[0,1,0],[1,1,1],[1,1,0],[0,0,1],[0,0,0]])
-        stocks = [(units_phen==phen).all(axis=1).sum() for phen in phens]
+        phens = np.array([[1, 0, 1], [1, 0, 0], [0, 1, 1], [0, 1, 0], [1, 1, 1], [1, 1, 0], [0, 0, 1], [0, 0, 0]])
+        stocks = [(units_phen == phen).all(axis=1).sum() for phen in phens]
         self.stock_levels.append(stocks)
 
     def _measure_abod_crossmatch(self, i, j, units_phen, reqs_phen, remove_dummy_demand=True):
         from BSCSimulator.util import list_of_permutations
-        
+
         if remove_dummy_demand:
             i = i[self._todays_matches[:, 0] >= 0]
             j = j[self._todays_matches[:, 0] >= 0]
@@ -278,15 +279,12 @@ class MatchingArea:
         pats = reqs_phen[j, :3]
         phens_joined = np.hstack((dons, pats))
         if self.abo_cm_combos is None:
-            combs = np.array(list_of_permutations([(0,1)]*6))
+            combs = np.array(list_of_permutations([(0, 1)] * 6))
             self.abo_cm_combos = combs
         else:
             combs = self.abo_cm_combos
         cm_count = np.zeros(len(combs))
         unique, counts = np.unique(phens_joined, axis=0, return_counts=True)
         for i, u in enumerate(unique):
-            cm_count[(combs==u).all(axis=1)] += counts[i]
+            cm_count[(combs == u).all(axis=1)] += counts[i]
         self.abo_cm_counts += cm_count
-
-
-
