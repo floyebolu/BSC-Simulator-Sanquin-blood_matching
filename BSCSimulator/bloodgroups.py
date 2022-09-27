@@ -101,7 +101,6 @@ def antigen_distribution(donor=False):
 
 
 def bloodgroup_frequency(antigens_incl, pop_dist, donor=False):
-
     antigens = antigen_distribution(donor=donor)
     bg_systems = np.array([0, 0, 1, 1, 1, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 5, 5])
     systems_incl = np.unique(bg_systems[antigens_incl])
@@ -110,7 +109,7 @@ def bloodgroup_frequency(antigens_incl, pop_dist, donor=False):
     freq = np.array([])
 
     for k in systems_incl:
-        mat = antigens[k][:, np.append(antigens_incl[sum(bg_systems < k):sum(bg_systems < k+1)], [True, True])]
+        mat = antigens[k][:, np.append(antigens_incl[sum(bg_systems < k):sum(bg_systems < k + 1)], [True, True])]
         unique_rows = np.unique(mat[:, :-2], axis=0)
         freq_vec = np.zeros([np.size(unique_rows, 0), 2])
 
