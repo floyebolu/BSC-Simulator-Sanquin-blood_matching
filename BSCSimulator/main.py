@@ -1,9 +1,5 @@
 import datetime
 import logging
-import os
-
-import numpy as np
-import pandas as pd
 
 from .experiments import exp1, exp2, exp3, precompute_exp3
 
@@ -11,9 +7,9 @@ from .experiments import exp1, exp2, exp3, precompute_exp3
 RANDOM_SEED = 20220228
 
 now = datetime.datetime.now().strftime('%Y%m%d')
-logging.basicConfig(filename=f'out/hpc_bsc_{now}.log', level=logging.DEBUG, 
+logging.basicConfig(filename=f'out/hpc_bsc_{now}.log', level=logging.DEBUG,
                     format='%(asctime)s %(levelname)s %(name)s %(message)s')
-logger=logging.getLogger(__name__)
+logger = logging.getLogger(__name__)
 
 
 def main():
@@ -22,6 +18,7 @@ def main():
     # exp3(['Extended'], anticipation=True)
     precompute_exp3(['Extended'], cpus=12)
     return
+
 
 if __name__ == "__main__":
     try:
