@@ -14,7 +14,8 @@ class Antigens:
     # TODO: Probably better to have this in the Demand class
     population_abd_usabilities = None
 
-    def __init__(self, antigens: List, antigen_order=None, alloimmunisation_risk=None, rule=None, allo_Abs=None) -> None:
+    def __init__(self, antigens: List, antigen_order=None, alloimmunisation_risk=None, rule=None,
+                 allo_Abs=None) -> None:
         self.antigens = antigens
         self.antigen_order = DEFAULT_ANTIGEN_ORDER if antigen_order is None else antigen_order
         self.vector_length = len(antigens)
@@ -117,7 +118,7 @@ class Antigens:
         return symbols
 
     def binarray_to_int(self, phen_array):
-        pows = np.arange(len(self.antigen_index) -1, -1, -1)
+        pows = np.arange(len(self.antigen_index) - 1, -1, -1)
         bin_pows = 2 ** pows
         ints = phen_array.dot(bin_pows[:, None])
         return ints
