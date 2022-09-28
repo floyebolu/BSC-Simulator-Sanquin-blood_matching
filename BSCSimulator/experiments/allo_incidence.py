@@ -17,23 +17,47 @@ from BSCSimulator.supply import Supply
 from BSCSimulator.util import ANTIGENS, abd_usability, list_of_permutations, pad_abd_phenotypes, population_phenotype
 
 
-def load_rule_sets(filename):
+def load_rule_sets(filename) -> dict:
+    """Loads rules
+
+    Reads a JSON file and returns the dictionary representing the object in JSON file.
+    :param filename: Filepath to JSON file.
+    :return dict:
+    """
     with open(filename) as f:
         a = json.load(f)
     return a
 
 
-def load_immunogenicity(filename='BSCSimulator/experiments/immunogenicity.tsv'):
+def load_immunogenicity(filename='BSCSimulator/experiments/immunogenicity.tsv') -> pd.DataFrame:
+    """Loads immunogenicity data
+
+    :param str filename: Filepath to TSV file, defaults to 'BSCSimulator/experiments/immunogenicity.tsv'
+    :return: Immunogenicity data as a pandas DataFrame
+    """
     df = pd.read_csv(filename, sep='\t')
     return df
 
 
-def load_alloantibodies(filename='BSCSimulator/experiments/alloAb_frequencies.tsv'):
+def load_alloantibodies(filename: str = 'BSCSimulator/experiments/alloAb_frequencies.tsv') -> pd.DataFrame:
+    """Loads alloantibodies data
+
+    :param filename: Filepath to TSV file, defaults to 'BSCSimulator/experiments/alloAb_frequencies.tsv'
+    :type filename: str
+    :return: Alloantibodies data as a pandas DataFrame
+    :type return: pd.DataFrame
+    """
     df = pd.read_csv(filename, sep='\t')
     return df
 
 
 def exp1(rule='ABOD', seed=8204628):
+    """Experiment 1
+
+    :param rule:
+    :param seed:
+    :return:
+    """
     matching_rules = load_rule_sets('BSCSimulator/experiments/matching_rules.json')['MATCHING_RULES']
     matching_antigens = matching_rules[rule]['antigen_set']
     donor_data = population_phenotype(ANTIGENS, 0.01)
@@ -68,6 +92,14 @@ def exp1(rule='ABOD', seed=8204628):
 
 
 def exp2(rules, seed=0xBE_BAD_BAE, cpus=1, use_dummy_demand=False):
+    """Experiment 2 - One-day simulation
+
+    :param rules:
+    :param seed:
+    :param cpus:
+    :param use_dummy_demand:
+    :return: None
+    """
     start_time = time.time()
     start_datetime = datetime.datetime.now().strftime('%Y%m%d-%H-%M')
     print(f'\n###\nStarting Experiment 2 at {start_datetime} with rules:')
@@ -154,6 +186,15 @@ def exp2(rules, seed=0xBE_BAD_BAE, cpus=1, use_dummy_demand=False):
 
 
 def exp2_figs(abod, limited, extended, prob_neg_phen=1, figsize=None):
+    """Figures for Experiment 2
+
+    :param abod:
+    :param limited:
+    :param extended:
+    :param prob_neg_phen:
+    :param figsize:
+    :return:
+    """
 
     abod_df = pd.read_csv(abod, sep='\t', index_col=0)
     limited_df = pd.read_csv(limited, sep='\t', index_col=0)
@@ -201,6 +242,14 @@ def exp2_figs(abod, limited, extended, prob_neg_phen=1, figsize=None):
 
 
 def exp3(rules, anticipation=False, seed=0xBE_BAD_BAE, cpus=1):
+    """Experiment 3 - Six-week simulation
+
+    :param rules:
+    :param anticipation:
+    :param seed:
+    :param cpus:
+    :return: None
+    """
     start_time = time.time()
     start_datetime = datetime.datetime.now().strftime('%Y%m%d-%H-%M')
     print(f'\n###\nStarting Experiment 3 at {start_datetime} with rules:')
@@ -305,6 +354,14 @@ def exp3(rules, anticipation=False, seed=0xBE_BAD_BAE, cpus=1):
 
 
 def precompute_exp3(rules, anticipation=False, seed=0xBE_BAD_BAE, cpus=1):
+    """Pre-computation for Experiment 3
+
+    :param rules:
+    :param anticipation:
+    :param seed:
+    :param cpus:
+    :return:
+    """
     start_time = time.time()
     start_datetime = datetime.datetime.now().strftime('%Y%m%d-%H-%M')
     print(f'\n###\Pre-comuputing Experiment 3 at {start_datetime} with rules:')
@@ -367,6 +424,13 @@ def precompute_exp3(rules, anticipation=False, seed=0xBE_BAD_BAE, cpus=1):
 
 
 def creator(constructor, *args, **kwargs):
+    """Constructor factory
+
+    :param constructor:
+    :param args:
+    :param kwargs:
+    :return: A function that creates new objects based on 'args' and `kwargs`
+    """
     def constructor_func():
         return constructor(*args, **kwargs)
 
