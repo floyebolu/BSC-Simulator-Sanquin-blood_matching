@@ -54,8 +54,8 @@ def load_alloantibodies(filename: str = 'BSCSimulator/experiments/alloAb_frequen
 def exp1(rule='ABOD', seed=8204628):
     """Experiment 1
 
-    :param rule:
-    :param seed:
+    :param str rule: One of 'ABOD', 'Limited', or 'Extended'
+    :param int seed: Seed for random number generator, defaults to 8204628
     :return:
     """
     matching_rules = load_rule_sets('BSCSimulator/experiments/matching_rules.json')['MATCHING_RULES']
@@ -94,9 +94,9 @@ def exp1(rule='ABOD', seed=8204628):
 def exp2(rules, seed=0xBE_BAD_BAE, cpus=1, use_dummy_demand=False):
     """Experiment 2 - One-day simulation
 
-    :param rules:
-    :param seed:
-    :param cpus:
+    :param list rules: List of rules to run in experiment
+    :param int seed: Seed for RNG, defaults to 0xBE_BAD_BAE
+    :param int cpus: Number of concurrent CPUs to use
     :param use_dummy_demand:
     :return: None
     """
