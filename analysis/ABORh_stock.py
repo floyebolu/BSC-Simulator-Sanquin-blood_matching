@@ -70,3 +70,31 @@ groups_df = pd.DataFrame(array4, columns=list(pop_df.columns))
 groups_df = groups_df.astype({'phenotype_decimal': 'int32'})
 
 antigen_df.join(groups_df).to_csv('ABDCcEe_donor_frequencies.tsv', sep='\t', index=False)
+
+is_black_codes = df3['Ethnic group (PULSE category code)'].isin(black_codes)
+is_white_codes = df3['Ethnic group (PULSE category code)'].isin(white_codes)
+black_groups = df3.loc[is_black_codes, :]
+white_groups = df3.loc[is_white_codes, :]
+
+black_groups = black_groups.drop(columns=['Ethnic group (PULSE category code)'])
+black_antigen_array = np.array(black_groups.ABDCcEe.to_list())
+black_antigen_df = pd.DataFrame(black_antigen_array, columns=ANTIGENS[:7])
+white_groups = white_groups.drop(columns=['Ethnic group (PULSE category code)'])
+white_antigen_array = np.array(white_groups.ABDCcEe.to_list())
+white_antigen_df = pd.DataFrame(white_antigen_array, columns=ANTIGENS[:7])
+
+black_antints = black_antigen_array.dot(ints[:, None])
+white_antints = white_antigen_array.dot(ints[:, None])
+black_freqs = black_groups.drop(columns=['ABDCcEe']) /black_groups.drop(columns=['ABDCcEe']).sum()
+white_freqs = white_groups.drop(columns=['ABDCcEe']) /white_groups.drop(columns=['ABDCcEe']).sum()
+
+df_cols = ['phenotype_decimal', 'frequencies']
+temp_arr = np.hstack((black_antints, black_freqs.iloc[:,4].to_numpy()[:, None]))
+black_df = pd.DataFrame(temp_arr, columns=df_cols)
+black_df = black_df.astype({'phenotype_decimal': 'int32'})
+temp_arr = np.hstack((white_antints, white_freqs.iloc[:,4].to_numpy()[:, None]))
+white_df = pd.DataFrame(temp_arr, columns=df_cols)
+white_df = white_df.astype({'phenotype_decimal': 'int32'})
+
+black_antigen_df.join(black_df).to_csv('ABDCcEe_blackdonor_frequencies.tsv', sep='\t', index=False)
+white_antigen_df.join(white_df).to_csv('ABDCcEe_whitedonor_frequencies.tsv', sep='\t', index=False)
