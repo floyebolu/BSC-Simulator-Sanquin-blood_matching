@@ -10,7 +10,9 @@ env
 __pycache__
 .pytest_cache/
 # Data
-data*
+data/*
+!data/bloodgroup_frequencies
 out/
 # Miscellaneous
 nohup.out
+scratch/
