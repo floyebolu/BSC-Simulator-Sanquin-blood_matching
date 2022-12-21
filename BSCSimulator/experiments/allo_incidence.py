@@ -437,7 +437,7 @@ def creator(constructor, *args, **kwargs):
     return constructor_func
 
 
-def tuning(rule='Extended', seed=0xBE_BAD_BAE, replications=3, cpus=10, weights: np.ndarray = None):
+def tuning(rule='Extended', seed=0xBE_BAD_BAE, replications=10, cpus=10, weights: np.ndarray = None):
     """Tuning of the simulation parameters
     
     :param str rule: The matching rule to use, defaults to 'Extended'
