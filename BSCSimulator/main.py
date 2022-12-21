@@ -1,7 +1,7 @@
 import datetime
 import logging
 
-from .experiments import exp1, exp2, exp3, precompute_exp3
+from .experiments import exp1, exp2, exp3, precompute_exp3, allo_incidence_tuning, bayes_opt_tuning
 
 
 RANDOM_SEED = 20220228
@@ -16,7 +16,9 @@ def main():
     # exp1()
     # exp2(['Extended', 'Limited', 'ABOD'])
     # exp3(['Extended'], anticipation=True)
-    precompute_exp3(['Extended'], cpus=12)
+    # precompute_exp3(['Extended'], cpus=12)
+    # allo_incidence_tuning()
+    bayes_opt_tuning(3, 3)
     return
 
 

@@ -435,3 +435,87 @@ def creator(constructor, *args, **kwargs):
         return constructor(*args, **kwargs)
 
     return constructor_func
+
+
+def tuning(rule='Extended', seed=0xBE_BAD_BAE, replications=3, cpus=10, weights: np.ndarray = None):
+    """Tuning of the simulation parameters
+    
+    :param str rule: The matching rule to use, defaults to 'Extended'
+    :param int seed: The seed to use, defaults to 0xBE_BAD_BAE
+    :param int cpus: The number of CPUs to use, defaults to 10
+    :return:
+    """
+    start_datetime = datetime.datetime.now().strftime('%Y%m%d-%H-%M')
+    print(f'\n###\Tuning at {start_datetime}')
+    matching_rules = load_rule_sets('BSCSimulator/experiments/matching_rules.json')['MATCHING_RULES']
+    donor_data = population_phenotype(ANTIGENS, 0.01, donor=True)
+    patient_data = population_phenotype(ANTIGENS, 1.0)
+    dummy_data = pad_abd_phenotypes(population_phenotype(ANTIGENS[:3], 0.01), len(ANTIGENS) - 3)
+    allo_ab_data = load_alloantibodies()
+    data = (donor_data, patient_data)
+    immuno = load_immunogenicity()
+    folder = os.path.realpath('out/experiments/exp3/tuning/')
+    os.makedirs(folder, exist_ok=True)
+
+    matching_antigens = matching_rules['Extended']['antigen_set']
+    
+    if weights is None:
+        weights = np.ones(4)
+
+    appointments = randint(33, 34)
+    units_per_appointment = randint(10, 11)
+    stock = randint(3500, 3501)
+    _excess_supply = 3500 - 33 * 10
+
+    warm_up = 7 * 6 * 4
+    horizon = 7 * 6 * 5
+    cool_down = 0
+
+    # replications = 3
+
+    _anticipation = True
+
+    Antigens.population_abd_usabilities = abd_usability()
+    antigens = Antigens(ANTIGENS, rule=matching_antigens, allo_Abs=allo_ab_data.values.flatten())
+    antigens.allo_risk = immuno[antigens.antigen_index[3:]].to_numpy().flatten()
+
+    def demand():
+        return Demand(antigens, patient_data, appointments, units_per_appointment,
+                        antigen_string=False, dummy_data=dummy_data, dummy_extra_demand=_excess_supply)
+
+    def supply():
+        return Supply(antigens, donor_data, stock, antigen_string=False)
+
+    def matching():
+        return MatchingArea(algo='transport', antigens=antigens, matching_rule=rule, anticipation=_anticipation, cost_weights=weights)
+
+    def inventory():
+        return Inventory(35, 30_000 - 3500)
+
+    pre_compute_folder = None
+    manager = SimulationManager(antigens, demand, supply, matching, inventory,
+                                warm_up, horizon, cool_down, replications, seed, pre_compute_folder, False,
+                                False)
+    if cpus > 1 and replications > 1:
+        manager.do_simulations_parallel(min(cpus, replications))
+    else:
+        manager.do_simulations()
+    manager.statistics()
+    
+    pad = [0, 0, 0]
+    allo_padded = np.hstack(([pad, pad], np.vstack(manager.allo)))
+    short_padded = np.full((2, len(ANTIGENS)), np.array(manager.shorts)[:, None])
+    
+    index = ['mismatch_avg', 'mismatch_stderr', 'allo_avg', 'allo_stderr', 'subs_avg', 'subs_stderr', 'short_avg', 'short_stderr']
+    stacked = np.vstack((*manager.mismatches, allo_padded, *manager.subs, short_padded))
+    df = pd.DataFrame(stacked, index=index, columns=ANTIGENS)
+    
+    now = datetime.datetime.now()
+    folder = os.path.realpath('out/experiments/exp3/tuning/' + now.strftime('%Y%m%d'))
+    os.makedirs(folder, exist_ok=True)
+
+    file = os.path.join(folder, rule + now.strftime('%H-%M_output.tsv'))
+    
+    df.to_csv(file, sep='\t')
+    
+    return manager.allo[0]

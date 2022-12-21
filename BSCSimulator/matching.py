@@ -9,7 +9,7 @@ from .metrics import fifo_discount, immunogenicity, major_antigen_substitution, 
 
 class MatchingArea:
 
-    def __init__(self, algo=None, antigens: Antigens = None, matching_rule='ABOD', anticipation=False) -> None:
+    def __init__(self, algo=None, antigens: Antigens = None, matching_rule='ABOD', anticipation=False, cost_weights=None) -> None:
         self.current_date = 0
         self.matches = np.empty((0, 5), dtype=int)  # ID demand, supply, date, type demand, supply
         self.pending_requests = np.empty(shape=(0, 5), dtype=int)  # 5th column = matched or not
@@ -29,6 +29,7 @@ class MatchingArea:
         self.forecast_units = np.empty(shape=(0, 3), dtype=int)
         self.forecast_requests = np.empty(shape=(0, 5), dtype=int)  # 5th column = matched or not
         self.fr_allo_abs = np.empty(shape=(0, len(self.antigens.alloantibody_freqs)), dtype=bool)
+        self.transport_matching_weights = cost_weights
 
     def tick(self):
         self.current_date += 1
@@ -161,9 +162,14 @@ class MatchingArea:
         usab_diff[incompat_indices] = 0
         abod_incompat = np.zeros(usab_diff.shape)
         abod_incompat[abod_incompat_indices] = 1e32
+        
+        core_fifo = np.abs(fifo) <= 1        
+        w = self.transport_matching_weights
+        w_3 = w[3] * core_fifo
+        w_3[w_3 == 0] = 1
 
         if self.matching_rule != 'ABOD':
-            cost_matrix = imm + subst + usab_diff + abod_incompat - fifo
+            cost_matrix = w[0] * imm + w[2] * subst + w[1] * usab_diff + abod_incompat - w_3 * fifo
         else:
             cost_matrix = usab_diff + abod_incompat - fifo
 
