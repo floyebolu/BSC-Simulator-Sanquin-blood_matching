@@ -17,13 +17,14 @@ from emukit.core.loop.stopping_conditions import FixedIterationsStoppingConditio
 from BSCSimulator.experiments.allo_incidence import tuning
 
 
-def bayes_opt_tuning(init_points_count=25, num_iterations=50):
+def bayes_opt_tuning(init_points_count=25, num_iterations=50, X_init=None, Y_init=None):
     space = ParameterSpace([ContinuousParameter(w,0,1) for w in ['immunogenicity', 'usability', 'substitutions', 'fifo']])
     
     lhs_design = LatinDesign(space)
     # init_points_count = 25
-    X_init = lhs_design.get_samples(init_points_count)
-    Y_init = evaluator(X_init)
+    if X_init is None:
+        X_init = lhs_design.get_samples(init_points_count)
+        Y_init = evaluator(X_init)
     func = UserFunctionWrapper(evaluator)
     
     gpy_model = GPy.models.GPRegression(X_init, Y_init, GPy.kern.Matern52(space.dimensionality, variance=1.0, ARD=True))
