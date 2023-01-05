@@ -63,5 +63,15 @@ def evaluator(X: np.ndarray) -> np.ndarray:
         fitness[i] = alloimmunisations.sum()
     return fitness
     
+
+def unpack_previous_evaluations(file):
+    """Unpack the previous evaluations from the tuning points file.
     
-    
+    :param str file: Path to the tuning points file
+    :return dict: dict with keys 'X_init' and 'Y_init'
+    """
+    results_df = pd.read_csv(file, sep='\t')
+    X_init = results_df[['immunogenicity', 'usability', 'substitutions', 'fifo']].to_numpy()
+    Y_init = results_df[['fitness']].to_numpy()
+    result = {'X_init': X_init, 'Y_init': Y_init}
+    return result
