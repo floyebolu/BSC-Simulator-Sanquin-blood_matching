@@ -2,17 +2,17 @@
 
 import datetime
 import os
+from typing import Dict, List, Tuple, Union
+
+import GPy
 import numpy as np
 import pandas as pd
-import GPy
-
-from emukit.core import ContinuousParameter, ParameterSpace
-from emukit.model_wrappers import GPyModelWrapper
-from emukit.examples.gp_bayesian_optimization.single_objective_bayesian_optimization import GPBayesianOptimization
 from emukit.bayesian_optimization.loops import BayesianOptimizationLoop
+from emukit.core import ContinuousParameter, ParameterSpace
 from emukit.core.initial_designs.latin_design import LatinDesign
 from emukit.core.loop import UserFunctionWrapper
 from emukit.core.loop.stopping_conditions import FixedIterationsStoppingCondition
+from emukit.model_wrappers import GPyModelWrapper
 
 from BSCSimulator.experiments.allo_incidence import tuning
 
@@ -64,14 +64,24 @@ def evaluator(X: np.ndarray) -> np.ndarray:
     return fitness
     
 
-def unpack_previous_evaluations(file):
+def unpack_previous_evaluations(files: Union[List, str, Tuple]) -> Dict:
     """Unpack the previous evaluations from the tuning points file.
     
-    :param str file: Path to the tuning points file
+    :param files: path to the tuning points file or list of paths
     :return dict: dict with keys 'X_init' and 'Y_init'
     """
-    results_df = pd.read_csv(file, sep='\t')
-    X_init = results_df[['immunogenicity', 'usability', 'substitutions', 'fifo']].to_numpy()
-    Y_init = results_df[['alloimmunisations']].to_numpy()
+    if isinstance(files, str):
+        results_df = pd.read_csv(files, sep='\t')
+        X_init = results_df[['immunogenicity', 'usability', 'substitutions', 'fifo']].to_numpy()
+        Y_init = results_df[['alloimmunisations']].to_numpy()
+    elif isinstance(files, (list, tuple)):
+        all_X_init = []
+        all_Y_init = []
+        for file in files:
+            results_df = pd.read_csv(file, sep='\t')
+            all_X_init.append(results_df[['immunogenicity', 'usability', 'substitutions', 'fifo']].to_numpy())
+            all_Y_init.append(results_df[['alloimmunisations']].to_numpy())
+        X_init = np.vstack(all_X_init)
+        Y_init = np.vstack(all_Y_init)
     result = {'X_init': X_init, 'Y_init': Y_init}
     return result
