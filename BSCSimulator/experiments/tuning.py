@@ -72,6 +72,6 @@ def unpack_previous_evaluations(file):
     """
     results_df = pd.read_csv(file, sep='\t')
     X_init = results_df[['immunogenicity', 'usability', 'substitutions', 'fifo']].to_numpy()
-    Y_init = results_df[['fitness']].to_numpy()
+    Y_init = results_df[['alloimmunisations']].to_numpy()
     result = {'X_init': X_init, 'Y_init': Y_init}
     return result
