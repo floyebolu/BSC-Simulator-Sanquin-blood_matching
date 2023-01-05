@@ -1,7 +1,7 @@
 import datetime
 import logging
 
-from .experiments import exp1, exp2, exp3, precompute_exp3, allo_incidence_tuning, bayes_opt_tuning
+from .experiments import exp1, exp2, exp3, precompute_exp3, allo_incidence_tuning, bayes_opt_tuning, unpack_previous_evaluations
 
 
 RANDOM_SEED = 20220228
