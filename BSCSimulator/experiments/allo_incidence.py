@@ -241,7 +241,7 @@ def exp2_figs(abod, limited, extended, prob_neg_phen=1, figsize=None):
         plt.show()
 
 
-def exp3(rules, anticipation=False, seed=0xBE_BAD_BAE, cpus=1):
+def exp3(rules, anticipation=False, seed=0xBE_BAD_BAE, cpus=1, replications=60, weights=None):
     """Experiment 3 - Six-week simulation
 
     :param rules:
@@ -277,9 +277,12 @@ def exp3(rules, anticipation=False, seed=0xBE_BAD_BAE, cpus=1):
         horizon = 7 * 6 * 5
         cool_down = 0
 
-        replications = 1500
+        # replications = 1500
 
-        _anticipation = anticipation and rule == 'Extended'
+        if isinstance(anticipation, bool):
+            _anticipation = [anticipation and rule == 'Extended'] * 3
+        else:
+            _anticipation = [antn and rule == 'Extended' for antn in anticipation]
 
         Antigens.population_abd_usabilities = abd_usability()
         antigens = Antigens(ANTIGENS, rule=matching_antigens, allo_Abs=allo_ab_data.values.flatten())
@@ -293,17 +296,17 @@ def exp3(rules, anticipation=False, seed=0xBE_BAD_BAE, cpus=1):
             return Supply(antigens, donor_data, stock, antigen_string=False)
 
         def matching():
-            return MatchingArea(algo='transport', antigens=antigens, matching_rule=rule, anticipation=_anticipation)
+            return MatchingArea(algo='transport', antigens=antigens, matching_rule=rule, anticipation=_anticipation[0], weights=weights)
 
         def inventory():
             return Inventory(35, 30_000 - 3500)
 
         pre_compute_folder = pre_compute_folder if _anticipation else None
         manager = SimulationManager(antigens, demand, supply, matching, inventory,
-                                    warm_up, horizon, cool_down, replications, seed, pre_compute_folder, _anticipation,
-                                    False)
-        if cpus > 1:
-            manager.do_simulations_parallel(cpus)
+                                    warm_up, horizon, cool_down, replications, seed, pre_compute_folder, _anticipation[1],
+                                    _anticipation[2])
+        if cpus > 1 and replications > 1:
+            manager.do_simulations_parallel(min(cpus, replications))
         else:
             manager.do_simulations()
         manager.statistics()
