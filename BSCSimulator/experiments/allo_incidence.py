@@ -296,7 +296,7 @@ def exp3(rules, anticipation=False, seed=0xBE_BAD_BAE, cpus=1, replications=60, 
             return Supply(antigens, donor_data, stock, antigen_string=False)
 
         def matching():
-            return MatchingArea(algo='transport', antigens=antigens, matching_rule=rule, anticipation=_anticipation[0], weights=weights)
+            return MatchingArea(algo='transport', antigens=antigens, matching_rule=rule, anticipation=_anticipation[0], cost_weights=weights)
 
         def inventory():
             return Inventory(35, 30_000 - 3500)
