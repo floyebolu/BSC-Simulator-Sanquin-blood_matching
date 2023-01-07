@@ -17,17 +17,42 @@ from emukit.model_wrappers import GPyModelWrapper
 from BSCSimulator.experiments.allo_incidence import tuning
 
 
-def bayes_opt_tuning(init_points_count=25, num_iterations=50, X_init=None, Y_init=None):
+class Evaluator:
+    """Class to evaluate the simulator for a given set of parameters.
+
+    :param replications: number of replications
+    """
+
+    def __init__(self, replications: int = 10):
+        self.replications = replications
+
+    def evaluate(self, X: np.ndarray) -> np.ndarray:
+        """Evaluate the simulator for a given set of parameters.
+
+        :param X: numpy array of shape (n_points, n_params)
+        :return: numpy array of shape (n_points, 1)
+        """
+        fitness = np.zeros((X.shape[0], 1))
+        for i, x in enumerate(X):
+            alloimmunisations = tuning(weights=x, replications=self.replications)
+            fitness[i] = alloimmunisations.sum()
+        return fitness
+
+
+def bayes_opt_tuning(init_points_count=25, num_iterations=50, X_init=None, Y_init=None, replications=10):
+    evaluator = Evaluator(replications)
     space = ParameterSpace([ContinuousParameter(w,0,1) for w in ['immunogenicity', 'usability', 'substitutions', 'fifo']])
     
     lhs_design = LatinDesign(space)
     # init_points_count = 25
     if X_init is None:
         X_init = lhs_design.get_samples(init_points_count)
-        Y_init = evaluator(X_init)
-    func = UserFunctionWrapper(evaluator)
+        Y_init = evaluator.evaluate(X_init)
+    func = UserFunctionWrapper(evaluator.evaluate)
     
-    gpy_model = GPy.models.GPRegression(X_init, Y_init, GPy.kern.Matern52(space.dimensionality, variance=1.0, ARD=True))
+    gpy_model = GPy.models.GPRegression(
+        X_init, Y_init, GPy.kern.Matern52(space.dimensionality, variance=1.0, ARD=True),
+        mean_function=GPy.mappings.Constant(space.dimensionality, 1, 10))
     gpy_model.optimize()
     model = GPyModelWrapper(gpy_model)
     
@@ -39,30 +64,19 @@ def bayes_opt_tuning(init_points_count=25, num_iterations=50, X_init=None, Y_ini
     
     results = bo_loop.get_results()
     
-    results_df = pd.DataFrame(np.atleast_2d(np.hstack((results.minimum_location.flatten(), [results.minimum_value]))), columns=['immunogenicity', 'usability', 'substitutions', 'fifo', 'fitness'])
-    
+    results_df = pd.DataFrame(np.atleast_2d(np.hstack((results.minimum_location.flatten(), [results.minimum_value]))), columns=[
+                              'immunogenicity', 'usability', 'substitutions', 'fifo', 'fitness'])
+
     points = np.hstack((bo_loop.loop_state.X, bo_loop.loop_state.Y))
-    points_df = pd.DataFrame(points, columns=['immunogenicity', 'usability', 'substitutions', 'fifo', 'alloimmunisations'])
-    
+    points_df = pd.DataFrame(points, columns=['immunogenicity', 'usability',
+                             'substitutions', 'fifo', 'alloimmunisations'])
+
     now = datetime.datetime.now()
     folder = os.path.realpath('out/experiments/exp3/tuning/' + now.strftime('%Y%m%d'))
     os.makedirs(folder, exist_ok=True)
-    results_df.to_csv(os.path.join(folder, now.strftime('%H-%M') +  '_tuning_results.tsv'), index=False, sep='\t')
-    points_df.to_csv(os.path.join(folder, now.strftime('%H-%M') +  '_tuning_points.tsv'), index=False, sep='\t')
-    
-    
-def evaluator(X: np.ndarray) -> np.ndarray:
-    """Evaluate the simulator for a given set of parameters.
-    
-    :param X: numpy array of shape (n_points, n_params)
-    :return: numpy array of shape (n_points, 1)
-    """
-    fitness = np.zeros((X.shape[0], 1))
-    for i, x in enumerate(X):
-        alloimmunisations = tuning(weights=x)
-        fitness[i] = alloimmunisations.sum()
-    return fitness
-    
+    results_df.to_csv(os.path.join(folder, now.strftime('%H-%M') + '_tuning_results.tsv'), index=False, sep='\t')
+    points_df.to_csv(os.path.join(folder, now.strftime('%H-%M') + '_tuning_points.tsv'), index=False, sep='\t')
+
 
 def unpack_previous_evaluations(files: Union[List, str, Tuple]) -> Dict:
     """Unpack the previous evaluations from the tuning points file.
