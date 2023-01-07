@@ -29,7 +29,10 @@ class MatchingArea:
         self.forecast_units = np.empty(shape=(0, 3), dtype=int)
         self.forecast_requests = np.empty(shape=(0, 5), dtype=int)  # 5th column = matched or not
         self.fr_allo_abs = np.empty(shape=(0, len(self.antigens.alloantibody_freqs)), dtype=bool)
-        cost_weights = cost_weights if cost_weights is not None else np.array([1, 1, 1, 1])
+        if cost_weights is None:
+            cost_weights = np.array([1, 1, 1, 1])
+        elif cost_weights.sum() == 0:
+            cost_weights = np.array([1, 1, 1, 1])
         _cost_weights = cost_weights / cost_weights.sum()
         self.transport_matching_weights = _cost_weights
 
