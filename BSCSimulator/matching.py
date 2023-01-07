@@ -31,9 +31,9 @@ class MatchingArea:
         self.fr_allo_abs = np.empty(shape=(0, len(self.antigens.alloantibody_freqs)), dtype=bool)
         if cost_weights is None:
             cost_weights = np.array([1, 1, 1, 1])
-        elif cost_weights.sum() == 0:
+        elif np.abs(cost_weights).sum() == 0:
             cost_weights = np.array([1, 1, 1, 1])
-        _cost_weights = cost_weights / cost_weights.sum()
+        _cost_weights = cost_weights / np.abs(cost_weights).sum()
         self.transport_matching_weights = _cost_weights
 
     def tick(self):
