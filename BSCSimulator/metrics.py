@@ -97,9 +97,37 @@ def fifo_discount(shelf_life, max_life=35, reqs_dates=None):
     return discount
 
 
+def young_blood_penalty(unit_age, max_young_blood=14, scd_pat=True, reqs_dates=None):
+    if reqs_dates is None:
+        penalty = _young_blood_penalty(unit_age)
+        # Penalise non-young blood so it cannot be used
+        penalty[unit_age > max_young_blood] = 1e17
+        penalty = penalty[None, :]
+        if not np.all(scd_pat):
+            len_demand = len(scd_pat)
+            penalty = np.full((len_demand, penalty.size), penalty)
+            penalty[~scd_pat] = 0
+    else:
+        _unit_age = unit_age[None, :] + reqs_dates[:, None]
+        penalty = _young_blood_penalty(_unit_age)
+        allocating_to_the_past = _unit_age < 0
+        penalty[allocating_to_the_past] = 1e24
+        will_be_old_blood = _unit_age > max_young_blood
+        penalty[will_be_old_blood] = 1e17
+        if not np.all(scd_pat):
+            penalty[~scd_pat] = 0
+    return penalty
+
+
 def _fifo_discount(shelf_life):
     discount = ne.evaluate('0.5 ** (shelf_life / 5)')
     return discount
+
+
+def _young_blood_penalty(unit_age, a=7.686455, b=9.580724, c=0, d=1.1976):
+    penalty = (-1/a * unit_age + np.exp(unit_age - b) + c) * d
+    # penalty = ne.evaluate('(-1/a * shelf_life + exp(shelf_life - b) + c) * d')
+    return penalty
 
 
 if __name__ == "__main__":
