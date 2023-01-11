@@ -80,20 +80,26 @@ def major_antigen_substitution(supply, demand, population=False, pop_frequencies
     return mas
 
 
-def fifo_discount(shelf_life, max_life=35, reqs_dates=None):
+def fifo_discount(remaining_shelf_life, max_life=35, reqs_dates=None, scd_pat=False):
     if reqs_dates is None:
-        discount = _fifo_discount(shelf_life)
+        discount = _fifo_discount(remaining_shelf_life)
         # Penalise forecasted units so they cannot be used for today's requests
-        discount[shelf_life > max_life] = -1e17
+        discount[remaining_shelf_life > max_life] = -1e17
         discount = discount[None, :]
+        if np.any(scd_pat):
+            len_demand = len(scd_pat)
+            discount = np.full((len_demand, discount.size), discount)
+            discount[scd_pat] = 0
     else:
-        _shelf_life = shelf_life[None, :] - reqs_dates[:, None]
-        discount = _fifo_discount(_shelf_life)
-        allocating_to_the_past = (shelf_life - max_life)[None, :] > reqs_dates[:, None]
-        will_expire = _shelf_life < 0
+        _remaining_shelf_life = remaining_shelf_life[None, :] - reqs_dates[:, None]
+        discount = _fifo_discount(_remaining_shelf_life)
+        allocating_to_the_past = (remaining_shelf_life - max_life)[None, :] > reqs_dates[:, None]
+        will_expire = _remaining_shelf_life < 0
         # discount[_shelf_life > max_life] = -1e17
         discount[allocating_to_the_past] = -1e24
         discount[will_expire] = -1e10
+        if np.any(scd_pat):
+            discount[scd_pat] = 0
     return discount
 
 
