@@ -149,7 +149,9 @@ class MatchingArea:
         major = self.antigens.major_mask
         minor = self.antigens.minor_mask
         if self.matching_rule != 'ABOD':
-            imm = immunogenicity(units_phen[:, minor], reqs_phen[:, minor], self.antigens.allo_risk[minor[3:]])
+            non_rh_kell_allo_normalised = self.antigens.allo_risk[minor[3:]]
+            non_rh_kell_allo_normalised[:5] = 0
+            imm = immunogenicity(units_phen[:, minor], reqs_phen[:, minor], non_rh_kell_allo_normalised)
             subst = sum_of_substitutions(units_phen[:, minor], reqs_phen[:, minor], self.antigens.allo_risk[minor[3:]])
         if self.anticipation:
             units_abod_ints = units[:, 1] >> self.antigens.vector_length - 3
