@@ -103,7 +103,7 @@ def fifo_discount(remaining_shelf_life, max_life=35, reqs_dates=None, scd_pat=Fa
     return discount
 
 
-def young_blood_penalty(unit_age, max_young_blood=14, scd_pat=True, reqs_dates=None):
+def young_blood_penalty(unit_age, max_young_blood=14, reqs_dates=None, scd_pat=True):
     if reqs_dates is None:
         penalty = _young_blood_penalty(unit_age)
         # Penalise non-young blood so it cannot be used
