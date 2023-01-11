@@ -34,6 +34,7 @@ class MatchingArea:
         elif np.abs(cost_weights).sum() == 0:
             cost_weights = np.array([1, 1, 1, 1])
         _cost_weights = cost_weights / np.abs(cost_weights).sum()
+        _cost_weights[2] = _cost_weights[1] # Equal weight for major antigen substitution and sum of substitutions
         self.transport_matching_weights = _cost_weights
 
     def tick(self):
