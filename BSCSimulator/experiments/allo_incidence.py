@@ -463,7 +463,7 @@ def tuning(rule='Extended', seed=0xBE_BAD_BAE, replications=10, cpus=10, weights
     matching_antigens = matching_rules['Extended']['antigen_set']
     
     if weights is None:
-        weights = np.ones(4)
+        weights = np.ones(5)
 
     appointments = randint(33, 34)
     units_per_appointment = randint(10, 11)

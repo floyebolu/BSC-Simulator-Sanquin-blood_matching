@@ -41,7 +41,9 @@ class Evaluator:
 
 def bayes_opt_tuning(init_points_count=25, num_iterations=50, X_init=None, Y_init=None, replications=10):
     evaluator = Evaluator(replications)
-    space = ParameterSpace([ContinuousParameter(w,0,1) for w in ['immunogenicity', 'usability', 'substitutions', 'fifo']])
+    var_obj_names = ['immunogenicity', 'usability', 'substitutions', 'fifo', 'young_blood', 'alloimmunisations']
+    var_names = var_obj_names[:-1]
+    space = ParameterSpace([ContinuousParameter(w,0,1) for w in var_names])
     
     lhs_design = LatinDesign(space)
     # init_points_count = 25
@@ -64,12 +66,11 @@ def bayes_opt_tuning(init_points_count=25, num_iterations=50, X_init=None, Y_ini
     
     results = bo_loop.get_results()
     
-    results_df = pd.DataFrame(np.atleast_2d(np.hstack((results.minimum_location.flatten(), [results.minimum_value]))), columns=[
-                              'immunogenicity', 'usability', 'substitutions', 'fifo', 'fitness'])
+    results_df = pd.DataFrame(np.atleast_2d(
+        np.hstack((results.minimum_location.flatten(), [results.minimum_value]))), columns=var_obj_names)
 
     points = np.hstack((bo_loop.loop_state.X, bo_loop.loop_state.Y))
-    points_df = pd.DataFrame(points, columns=['immunogenicity', 'usability',
-                             'substitutions', 'fifo', 'alloimmunisations'])
+    points_df = pd.DataFrame(points, columns=var_obj_names)
 
     now = datetime.datetime.now()
     folder = os.path.realpath('out/experiments/exp3/tuning/' + now.strftime('%Y%m%d'))
@@ -78,23 +79,27 @@ def bayes_opt_tuning(init_points_count=25, num_iterations=50, X_init=None, Y_ini
     points_df.to_csv(os.path.join(folder, now.strftime('%H-%M') + '_tuning_points.tsv'), index=False, sep='\t')
 
 
-def unpack_previous_evaluations(files: Union[List, str, Tuple]) -> Dict:
+def unpack_previous_evaluations(
+        files: Union[List, str, Tuple],
+        var_obj_names: List = ['immunogenicity', 'usability', 'substitutions', 'fifo', 'young_blood',
+                               'alloimmunisations']) -> Dict:
     """Unpack the previous evaluations from the tuning points file.
     
     :param files: path to the tuning points file or list of paths
+    :param list var_obj_names: list of variable and objective names
     :return dict: dict with keys 'X_init' and 'Y_init'
     """
     if isinstance(files, str):
         results_df = pd.read_csv(files, sep='\t')
-        X_init = results_df[['immunogenicity', 'usability', 'substitutions', 'fifo']].to_numpy()
-        Y_init = results_df[['alloimmunisations']].to_numpy()
+        X_init = results_df[var_obj_names[:-1]].to_numpy()
+        Y_init = results_df[var_obj_names[-1:]].to_numpy()
     elif isinstance(files, (list, tuple)):
         all_X_init = []
         all_Y_init = []
         for file in files:
             results_df = pd.read_csv(file, sep='\t')
-            all_X_init.append(results_df[['immunogenicity', 'usability', 'substitutions', 'fifo']].to_numpy())
-            all_Y_init.append(results_df[['alloimmunisations']].to_numpy())
+            all_X_init.append(results_df[var_obj_names[:-1]].to_numpy())
+            all_Y_init.append(results_df[var_obj_names[-1:]].to_numpy())
         X_init = np.vstack(all_X_init)
         Y_init = np.vstack(all_Y_init)
     result = {'X_init': X_init, 'Y_init': Y_init}
