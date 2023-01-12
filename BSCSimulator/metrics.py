@@ -80,26 +80,60 @@ def major_antigen_substitution(supply, demand, population=False, pop_frequencies
     return mas
 
 
-def fifo_discount(shelf_life, max_life=35, reqs_dates=None):
+def fifo_discount(remaining_shelf_life, max_life=35, reqs_dates=None, scd_pat=False):
     if reqs_dates is None:
-        discount = _fifo_discount(shelf_life)
+        discount = _fifo_discount(remaining_shelf_life)
         # Penalise forecasted units so they cannot be used for today's requests
-        discount[shelf_life > max_life] = -1e17
+        discount[remaining_shelf_life > max_life] = -1e17
         discount = discount[None, :]
+        if np.any(scd_pat):
+            len_demand = len(scd_pat)
+            discount = np.full((len_demand, discount.size), discount)
+            discount[scd_pat] = 0
     else:
-        _shelf_life = shelf_life[None, :] - reqs_dates[:, None]
-        discount = _fifo_discount(_shelf_life)
-        allocating_to_the_past = (shelf_life - max_life)[None, :] > reqs_dates[:, None]
-        will_expire = _shelf_life < 0
+        _remaining_shelf_life = remaining_shelf_life[None, :] - reqs_dates[:, None]
+        discount = _fifo_discount(_remaining_shelf_life)
+        allocating_to_the_past = (remaining_shelf_life - max_life)[None, :] > reqs_dates[:, None]
+        will_expire = _remaining_shelf_life < 0
         # discount[_shelf_life > max_life] = -1e17
         discount[allocating_to_the_past] = -1e24
         discount[will_expire] = -1e10
+        if np.any(scd_pat):
+            discount[scd_pat] = 0
     return discount
+
+
+def young_blood_penalty(unit_age, max_young_blood=14, reqs_dates=None, scd_pat=True):
+    if reqs_dates is None:
+        penalty = _young_blood_penalty(unit_age)
+        # Penalise non-young blood so it cannot be used
+        penalty[unit_age > max_young_blood] = 1e17
+        penalty = penalty[None, :]
+        if not np.all(scd_pat):
+            len_demand = len(scd_pat)
+            penalty = np.full((len_demand, penalty.size), penalty)
+            penalty[~scd_pat] = 0
+    else:
+        _unit_age = unit_age[None, :] + reqs_dates[:, None]
+        penalty = _young_blood_penalty(_unit_age)
+        allocating_to_the_past = _unit_age < 0
+        penalty[allocating_to_the_past] = 1e24
+        will_be_old_blood = _unit_age > max_young_blood
+        penalty[will_be_old_blood] = 1e17
+        if not np.all(scd_pat):
+            penalty[~scd_pat] = 0
+    return penalty
 
 
 def _fifo_discount(shelf_life):
     discount = ne.evaluate('0.5 ** (shelf_life / 5)')
     return discount
+
+
+def _young_blood_penalty(unit_age, a=7.686455, b=9.580724, c=0, d=1.1976):
+    penalty = (-1/a * unit_age + np.exp(unit_age - b) + c) * d
+    # penalty = ne.evaluate('(-1/a * shelf_life + exp(shelf_life - b) + c) * d')
+    return penalty
 
 
 if __name__ == "__main__":

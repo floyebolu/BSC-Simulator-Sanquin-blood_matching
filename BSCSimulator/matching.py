@@ -4,7 +4,7 @@ import numpy as np
 import ot
 
 from .antigen import Antigens, bnot, not_compatible
-from .metrics import fifo_discount, immunogenicity, major_antigen_substitution, sum_of_substitutions
+from .metrics import fifo_discount, immunogenicity, major_antigen_substitution, sum_of_substitutions, young_blood_penalty
 
 
 class MatchingArea:
@@ -30,9 +30,9 @@ class MatchingArea:
         self.forecast_requests = np.empty(shape=(0, 5), dtype=int)  # 5th column = matched or not
         self.fr_allo_abs = np.empty(shape=(0, len(self.antigens.alloantibody_freqs)), dtype=bool)
         if cost_weights is None:
-            cost_weights = np.array([1, 1, 1, 1])
+            cost_weights = np.array([1, 1, 1, 1, 1])
         elif np.abs(cost_weights).sum() == 0:
-            cost_weights = np.array([1, 1, 1, 1])
+            cost_weights = np.array([1, 1, 1, 1, 1])
         _cost_weights = cost_weights / np.abs(cost_weights).sum()
         _cost_weights[2] = _cost_weights[1] # Equal weight for major antigen substitution and sum of substitutions
         self.transport_matching_weights = _cost_weights
@@ -108,7 +108,7 @@ class MatchingArea:
         return matches
 
     # @jit(nopython=False)
-    def transport_matching(self, shelf_life=35):
+    def transport_matching(self, shelf_life=35, max_young_blood=14):
         matches = []
         if self.pending_requests.size == 0:
             self._todays_matches = np.array(matches)
@@ -147,6 +147,7 @@ class MatchingArea:
         self._measure_stock_levels(units_phen[:num_units - num_f_units, :3])
 
         # Calculate components of cost function
+        scd_patients = reqs[:, 0] >= 0
         major = self.antigens.major_mask
         minor = self.antigens.minor_mask
         if self.matching_rule != 'ABOD':
@@ -160,10 +161,13 @@ class MatchingArea:
             usab_diff = major_antigen_substitution(units_abod_ints, reqs_abod_ints, self.anticipation,
                                                    self.antigens.population_abd_usabilities)
             fifo = fifo_discount(shelf_life + units[:, 2] - self.current_date, shelf_life,
-                                 reqs[:, 3] - self.current_date)
+                                 reqs[:, 3] - self.current_date, scd_patients)
+            old_blood = young_blood_penalty(self.current_date - units[:, 2], max_young_blood,
+                                            reqs[:, 3] - self.current_date, scd_patients)
         else:
             usab_diff = major_antigen_substitution(units_phen[:, major], reqs_phen[:, major])
-            fifo = fifo_discount(shelf_life + units[:, 2] - self.current_date)
+            fifo = fifo_discount(shelf_life + units[:, 2] - self.current_date, scd_pat=scd_patients)
+            old_blood = young_blood_penalty(self.current_date - units[:, 2], scd_pat=scd_patients)
         antigen_compatibility = not_compatible(reqs_abo_abs, units[:, 1][None, :], self.antigens.mask)
         abod_incompat_indices = antigen_compatibility > 0
         incompat_indices = usab_diff < 0
@@ -175,11 +179,14 @@ class MatchingArea:
         w = self.transport_matching_weights
         w_3 = w[3] * core_fifo
         w_3[w_3 == 0] = 1
+        core_old_blood = old_blood <= young_blood_penalty(np.array([max_young_blood]), max_young_blood)[0,0]
+        w_4 = w[4] * core_old_blood
+        w_4[w_4 == 0] = 1
 
         if self.matching_rule != 'ABOD':
-            cost_matrix = w[0] * imm + w[2] * subst + w[1] * usab_diff + abod_incompat - w_3 * fifo
+            cost_matrix = w[0] * imm + w[2] * subst + w[1] * usab_diff + abod_incompat - w_3 * fifo + w_4 * old_blood
         else:
-            cost_matrix = usab_diff + abod_incompat - fifo
+            cost_matrix = usab_diff + abod_incompat - fifo + old_blood
 
         # If there are no abod compatible units, a request is given something.
         # Need to force matcher to give a dummy unit in that case.
