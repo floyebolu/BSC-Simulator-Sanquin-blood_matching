@@ -183,7 +183,7 @@ class MatchingArea:
         if self.matching_rule != 'ABOD':
             cost_matrix = w[0] * imm + w[2] * subst + w[1] * usab_diff + abod_incompat - w_3 * fifo + w_4 * old_blood
         else:
-            cost_matrix = usab_diff + abod_incompat - fifo
+            cost_matrix = usab_diff + abod_incompat - fifo + old_blood
 
         # If there are no abod compatible units, a request is given something.
         # Need to force matcher to give a dummy unit in that case.
