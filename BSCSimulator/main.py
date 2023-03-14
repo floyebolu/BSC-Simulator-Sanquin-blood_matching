@@ -16,9 +16,9 @@ def main():
     # exp1()
     # exp2(['Extended', 'Limited', 'ABOD'])
     # exp3(['Extended'], anticipation=True)
-    # precompute_exp3(['Extended'], cpus=12)
+    precompute_exp3(['Extended'], cpus=5)
     # allo_incidence_tuning()
-    bayes_opt_tuning(15, 65)
+    # bayes_opt_tuning(15, 65)
     return
 
 

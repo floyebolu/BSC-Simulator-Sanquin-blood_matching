@@ -378,22 +378,22 @@ def precompute_exp3(rules, anticipation=False, seed=0xBE_BAD_BAE, cpus=1):
     allo_ab_data = load_alloantibodies()
     data = (donor_data, patient_data)
     immuno = load_immunogenicity()
-    folder = os.path.realpath('out/experiments/exp3/precompute/')
+    folder = os.path.realpath('out/experiments/exp3/precompute/merel/')
     os.makedirs(folder, exist_ok=True)
 
     for rule in rules:
         matching_antigens = matching_rules[rule]['antigen_set']
 
-        appointments = randint(33, 34)
-        units_per_appointment = randint(10, 11)
-        stock = randint(3500, 3501)
-        _excess_supply = 3500 - 33 * 10
+        appointments = randint(11, 12)
+        units_per_appointment = randint(3, 4)
+        stock = randint(350, 351)
+        _excess_supply = 350 - 11 * 3
 
         warm_up = 7 * 6 * 4
         horizon = 7 * 6 * 5
         cool_down = 0
 
-        replications = 15_00#0
+        replications = 10#5_00#0
 
         _anticipation = anticipation and rule == 'Extended'
 
@@ -402,14 +402,14 @@ def precompute_exp3(rules, anticipation=False, seed=0xBE_BAD_BAE, cpus=1):
         antigens.allo_risk = immuno[antigens.antigen_index[3:]].to_numpy().flatten()
 
         def demand(): return Demand(antigens, patient_data, appointments, units_per_appointment,
-                                    antigen_string=False, dummy_data=dummy_data, dummy_extra_demand=_excess_supply)
+                                    antigen_string=False, dummy_data=False, dummy_extra_demand=0)
 
         def supply(): return Supply(antigens, donor_data, stock, antigen_string=False)
 
         def matching(): return MatchingArea(algo='transport', antigens=antigens, matching_rule=rule,
                                             anticipation=_anticipation)
 
-        def inventory(): return Inventory(35, 30_000 - 3500)
+        def inventory(): return Inventory(35, 3_000 - 350)
 
         manager = SimulationManager(antigens, demand, supply, matching, inventory,
                                     warm_up, horizon, cool_down, replications, seed)
