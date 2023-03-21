@@ -198,7 +198,7 @@ class Simulation:
 
                 if self.warm_up == self.time:
                     self.demand.total_requested_units = 0
-                    self.matching.warmup_clear()
+                    # self.matching.warmup_clear()
                 self.matching.track_unmatched_requests()
                 self.inventory.remove_expired_units()
         except RuntimeError as e:
@@ -225,6 +225,13 @@ class Simulation:
         stocks = np.array(self.matching.stock_levels)
         abo_cm = self.matching.abo_cm_counts
         self.stats = mismatches.sum(axis=0), cum_allo, substitutions.sum(axis=0), shortages, stocks, abo_cm
+        # Save the first 10 days of matches to a tsv file
+        ten_days_matches = self.matching.matches[self.matching.matches[:, 2] <= 10]
+        import pandas as pd
+        ten_days_matches_df = pd.DataFrame(ten_days_matches)
+        ten_days_matches_df.to_csv(
+           'out/experiments/exp3/20230320/Extended17-17_ten_days_matches.tsv', sep='\t', index=False)
+
         
     def pre_compute_random_vars(self):
         starting_inventory = None
