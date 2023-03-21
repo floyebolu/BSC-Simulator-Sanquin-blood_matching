@@ -51,6 +51,7 @@ class Demand:
         self._add_to_total_demand(result)
         result = self._inject_dummy_demand(result, False)
         alloabs_mask = self._allo_antibodies(num_requests, rng)
+        alloabs_mask[:] = False  # Ignore allloantibodies for now
         return result, alloabs_mask
 
     def _add_to_total_demand(self, demands):

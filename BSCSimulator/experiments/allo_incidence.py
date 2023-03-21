@@ -268,10 +268,10 @@ def exp3(rules, anticipation=False, seed=0xBE_BAD_BAE, cpus=1, replications=60, 
     for rule in rules:
         matching_antigens = matching_rules[rule]['antigen_set']
 
-        appointments = randint(33, 34)
-        units_per_appointment = randint(10, 11)
-        stock = randint(3500, 3501)
-        _excess_supply = 3500 - 33 * 10
+        appointments = randint(11, 12)
+        units_per_appointment = randint(3, 4)
+        stock = randint(350, 351)
+        _excess_supply = 350 - 11 * 3
 
         warm_up = 7 * 6 * 4
         horizon = 7 * 6 * 5
@@ -299,7 +299,7 @@ def exp3(rules, anticipation=False, seed=0xBE_BAD_BAE, cpus=1, replications=60, 
             return MatchingArea(algo='transport', antigens=antigens, matching_rule=rule, anticipation=_anticipation[0], cost_weights=weights)
 
         def inventory():
-            return Inventory(35, 30_000 - 3500)
+            return Inventory(35, 3_000 - 350)
 
         pre_compute_folder = pre_compute_folder if _anticipation else None
         manager = SimulationManager(antigens, demand, supply, matching, inventory,
@@ -378,7 +378,7 @@ def precompute_exp3(rules, anticipation=False, seed=0xBE_BAD_BAE, cpus=1):
     allo_ab_data = load_alloantibodies()
     data = (donor_data, patient_data)
     immuno = load_immunogenicity()
-    folder = os.path.realpath('out/experiments/exp3/precompute/merel/')
+    folder = os.path.realpath('out/experiments/exp3/precompute/merel/' + start_datetime)
     os.makedirs(folder, exist_ok=True)
 
     for rule in rules:
