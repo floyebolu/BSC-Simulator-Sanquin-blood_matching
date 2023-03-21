@@ -224,8 +224,8 @@ class Simulation:
         shortages = self.demand.total_requested_units - self.matching.num_matches
         stocks = np.array(self.matching.stock_levels)
         abo_cm = self.matching.abo_cm_counts
-        self.stats = mismatches.mean(axis=0), cum_allo, substitutions.mean(axis=0), shortages, stocks, abo_cm
-
+        self.stats = mismatches.sum(axis=0), cum_allo, substitutions.sum(axis=0), shortages, stocks, abo_cm
+        
     def pre_compute_random_vars(self):
         starting_inventory = None
         units = []
