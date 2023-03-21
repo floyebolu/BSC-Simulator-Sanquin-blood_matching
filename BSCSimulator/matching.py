@@ -245,9 +245,9 @@ class MatchingArea:
                 _todays_matches = self._todays_matches[self._todays_matches[:, 0] >= 0]
             self.matches = np.vstack((self.matches, _todays_matches))
             self.num_matches += len(_todays_matches)
-            self.scd_shortages += 330 - len(_todays_matches)
+            self.scd_shortages += self.pending_requests[self.pending_requests[:, 0] >= 0, 2].sum() - len(_todays_matches)
         else:
-            self.scd_shortages += 330
+            self.scd_shortages += self.pending_requests[self.pending_requests[:, 0] >= 0, 2].sum()
         return self.matches
 
     def warmup_clear(self):
