@@ -220,6 +220,7 @@ class MatchingArea:
                     break
                 elif solver == 'GUROBI':
                     model = gp.Model('transport')
+                    model.Params.LogToConsole = 0
                     t_plan = model.addMVar(cost_matrix.T.shape, lb=0, vtype=gp.GRB.INTEGER, name='transport_plan')
                     pre_one = np.ones(cost_matrix.T.shape[0])
                     post_one = np.ones(cost_matrix.T.shape[1])[:, None]
