@@ -2,6 +2,7 @@
 
 import numpy as np
 import ot
+import gurobipy as gp
 
 from .antigen import Antigens, bnot, not_compatible
 from .metrics import fifo_discount, immunogenicity, major_antigen_substitution, sum_of_substitutions, young_blood_penalty
@@ -108,7 +109,7 @@ class MatchingArea:
         return matches
 
     # @jit(nopython=False)
-    def transport_matching(self, shelf_life=35, max_young_blood=14):
+    def transport_matching(self, shelf_life=35, max_young_blood=14, solver='POT'):
         matches = []
         if self.pending_requests.size == 0:
             self._todays_matches = np.array(matches)
@@ -212,10 +213,24 @@ class MatchingArea:
         attempts = len(num_iters)
         for att, itern in enumerate(num_iters):
             try:
-                plan = ot.emd(units_hist, reqs_hist, cost_matrix.T, numItermax=itern)
-                _plan = plan[:num_t_units, :num_t_reqs].T
-                assert not np.any(_plan[abod_incompat_indices[:num_t_reqs, :num_t_units]] > 0)
-                break
+                if solver == 'POT':
+                    plan = ot.emd(units_hist, reqs_hist, cost_matrix.T, numItermax=itern)
+                    _plan = plan[:num_t_units, :num_t_reqs].T
+                    assert not np.any(_plan[abod_incompat_indices[:num_t_reqs, :num_t_units]] > 0)
+                    break
+                elif solver == 'GUROBI':
+                    model = gp.Model('transport')
+                    t_plan = model.addMVar(cost_matrix.T.shape, lb=0, vtype=gp.GRB.INTEGER, name='transport_plan')
+                    pre_one = np.ones(cost_matrix.T.shape[0])
+                    post_one = np.ones(cost_matrix.T.shape[1])[:, None]
+                    model.setObjective(np.kron(pre_one, post_one) @ (t_plan.reshape(-1) * cost_matrix.T.reshape(-1)), gp.GRB.MINIMIZE)
+                    model.addConstr(t_plan @ post_one == units_hist[:, None])
+                    model.addConstr(pre_one @ t_plan == reqs_hist)
+                    model.optimize()
+                    plan = t_plan.X
+                    _plan = plan[:num_t_units, :num_t_reqs].T
+                    assert not np.any(_plan[abod_incompat_indices[:num_t_reqs, :num_t_units]] > 0)
+                    break
             except AssertionError as e:
                 if att + 1 < attempts:
                     continue
