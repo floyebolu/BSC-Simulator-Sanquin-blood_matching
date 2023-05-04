@@ -223,7 +223,7 @@ class MatchingArea:
                     t_plan = model.addMVar(cost_matrix.T.shape, lb=0, vtype=gp.GRB.INTEGER, name='transport_plan')
                     pre_one = np.ones(cost_matrix.T.shape[0])
                     post_one = np.ones(cost_matrix.T.shape[1])[:, None]
-                    model.setObjective(np.kron(pre_one, post_one) @ (t_plan.reshape(-1) * cost_matrix.T.reshape(-1)), gp.GRB.MINIMIZE)
+                    model.setObjective(np.kron(pre_one, post_one.T) @ (t_plan.reshape(-1) * cost_matrix.T.reshape(-1)), gp.GRB.MINIMIZE)
                     model.addConstr(t_plan @ post_one == units_hist[:, None])
                     model.addConstr(pre_one @ t_plan == reqs_hist)
                     model.optimize()
