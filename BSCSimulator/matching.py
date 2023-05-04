@@ -109,7 +109,7 @@ class MatchingArea:
         return matches
 
     # @jit(nopython=False)
-    def transport_matching(self, shelf_life=35, max_young_blood=14, solver='GUROBI'):
+    def transport_matching(self, shelf_life=35, max_young_blood=14, solver='POT'):
         matches = []
         if self.pending_requests.size == 0:
             self._todays_matches = np.array(matches)

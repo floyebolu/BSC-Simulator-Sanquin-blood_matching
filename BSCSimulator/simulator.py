@@ -31,8 +31,6 @@ class SimulationManager:
 
     def do_simulations(self):
         _seed = self.seed
-        times = []
-        start_time = time.time()
         for i in tqdm(range(self.n)):
             if i != 0:
                 _seed = _seed + 17
@@ -45,10 +43,6 @@ class SimulationManager:
                 self.precompute_infolder, f'{i:05d}_{_seed:#X}_randvars.npz')
             sim.simulate()
             self.simulations.append(sim)
-            end_time = time.time()
-            times.append(end_time - start_time)
-            start_time = end_time
-        np.savetxt('out/GRB_times.tsv', times, delimiter='\t')
         return self.simulations
 
     def do_simulations_parallel(self, workers):

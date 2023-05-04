@@ -15,7 +15,7 @@ logger = logging.getLogger(__name__)
 def main():
     # exp1()
     # exp2(['Extended', 'Limited', 'ABOD'])
-    exp3(['Extended'], replications=10, anticipation=[True, False, False], weights=[0.578, 0, 0, 0.061, 0.361], cpus=1)
+    exp3(['Extended'], replications=1, anticipation=[True, False, False], weights=[0.578, 0, 0, 0.061, 0.361], cpus=5)
     # precompute_exp3(['Extended'], cpus=5)
     # allo_incidence_tuning()
     # bayes_opt_tuning(15, 65)
