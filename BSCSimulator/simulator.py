@@ -117,6 +117,7 @@ class SimulationManager:
         subs = []
         shorts = []
         stocks = []
+        stocks2 = []
         abo_cm = []
         fails = []
         for i, sim in enumerate(self.simulations):
@@ -124,12 +125,13 @@ class SimulationManager:
                 fails.append(self.seeds[i])
                 continue
             sim.final_statistics()
-            m, a, s, sh, st, cm = sim.stats
+            m, a, s, sh, st, cm, st2 = sim.stats
             mismatch.append(m)
             allo.append(a)
             subs.append(s)
             shorts.append(sh)
             stocks.append(st)
+            stocks2.append(st2)
             abo_cm.append(cm)
         n = len(mismatch)
         self.mismatches = np.mean(mismatch, axis=0), np.std(mismatch, axis=0) / np.sqrt(n)
@@ -137,6 +139,7 @@ class SimulationManager:
         self.subs = np.mean(subs, axis=0), np.std(subs, axis=0) / np.sqrt(n)
         self.shorts = np.mean(shorts), np.std(shorts) / np.sqrt(n)
         self.stocks = np.mean(stocks, axis=0), np.std(stocks, axis=0) / np.sqrt(n)
+        self.stocks2 = np.mean(stocks2, axis=0), np.std(stocks2, axis=0) / np.sqrt(n)
         self.abo_cm = np.mean(abo_cm, axis=0), np.std(abo_cm, axis=0) / np.sqrt(n)
         self.failures.update({'num': self.n - n, 'seeds': fails})
 
@@ -223,8 +226,9 @@ class Simulation:
         substitutions = self.matching.measure_substitutions(matched_demand, matched_supply)
         shortages = self.demand.total_requested_units - self.matching.num_matches
         stocks = np.array(self.matching.stock_levels)
+        stocks2 = np.array(self.matching.stock_levels2)
         abo_cm = self.matching.abo_cm_counts
-        self.stats = mismatches.sum(axis=0), cum_allo, substitutions.sum(axis=0), shortages, stocks, abo_cm
+        self.stats = mismatches.sum(axis=0), cum_allo, substitutions.sum(axis=0), shortages, stocks, abo_cm, stocks2
         
     def pre_compute_random_vars(self):
         starting_inventory = None

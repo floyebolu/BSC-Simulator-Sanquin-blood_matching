@@ -146,6 +146,11 @@ class MatchingArea:
 
         # ABOD stock levels over time horizon
         self._measure_stock_levels(units_phen[:num_units - num_f_units, :3])
+        ant2watch = [114688, 114688, 114688, 114688, 114688, 114688, 114688, 114688, 31744, 128, 64]
+        phen2watch = [0, 16384, 32768, 49152, 65536, 81920, 98304, 114688, 21504, 0, 0]
+        ant2watch = np.array(ant2watch)
+        phen2watch = np.array(phen2watch)
+        self._measure_stock_levels2(units[:, 1], ant2watch, phen2watch)
 
         # Calculate components of cost function
         scd_patients = reqs[:, 0] >= 0
@@ -304,6 +309,24 @@ class MatchingArea:
         phens = np.array([[1, 0, 1], [1, 0, 0], [0, 1, 1], [0, 1, 0], [1, 1, 1], [1, 1, 0], [0, 0, 1], [0, 0, 0]])
         stocks = [(units_phen == phen).all(axis=1).sum() for phen in phens]
         self.stock_levels.append(stocks)
+        
+    def _measure_stock_levels2(self, supply: np.ndarray, watched_antigens: np.ndarray, watched_phenotypes: np.ndarray) -> None:
+        """Measure stock levels of watched phenotypes.
+        
+        Measures and then stores the stock levels for strategeic antigen combinations.
+        These stock levels are measured as a percentage of the total stock of the supply.
+        
+        :param ndarray supply: 1-D integer array of antigen phenotypes of the supply
+        :param ndarray antigen_combinations: 1-D integer array of masks selecting the antigens in phenotype combinations to watch
+        :param ndarray watched_phenotypes: 1-D integer array of phenotype combinations to watch
+        """
+        if self.current_date <= 1:
+            self.stock_levels2 = []
+        contains_phenotype_combo = supply & watched_antigens[:, None] == watched_phenotypes[:, None]
+        stock_levels = contains_phenotype_combo.sum(axis=1)
+        total_stock = len(supply)
+        stock_levels = stock_levels / total_stock
+        self.stock_levels2.append(stock_levels)
 
     def _measure_abod_crossmatch(self, i, j, units_phen, reqs_phen, remove_dummy_demand=True):
         from BSCSimulator.util import list_of_permutations

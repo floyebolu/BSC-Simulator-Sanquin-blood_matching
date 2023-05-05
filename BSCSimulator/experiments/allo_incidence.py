@@ -336,6 +336,15 @@ def exp3(rules, anticipation=False, seed=0xBE_BAD_BAE, cpus=1, replications=60, 
         file2 = os.path.join(folder, rule + now.strftime('%H-%M_stocks.tsv'))
 
         df2.to_csv(file2, sep='\t')
+        
+        stocks2 = np.hstack(manager.stocks2)
+        stock2_cols = ['O-', 'O+', 'B-', 'B+', 'A-', 'A+', 'AB-', 'AB+', 'R0', 'Fya-', 'Fyb-']
+        full_stock2_cols = stock2_cols + ['_se_' + a for a in stock2_cols]
+        df22 = pd.DataFrame(stocks2, columns=full_stock2_cols)
+        
+        file22 = os.path.join(folder, rule + now.strftime('%H-%M_stocks2.tsv'))
+        
+        df22.to_csv(file22, sep='\t')
 
         cols = [' to '.join(com) for com in list_of_permutations(
             [('O-', 'O+', 'B-', 'B+', 'A-', 'A+', 'AB-', 'AB+')] * 2)]
