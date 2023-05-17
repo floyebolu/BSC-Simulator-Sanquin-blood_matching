@@ -7,7 +7,7 @@ from .experiments import exp1, exp2, exp3, precompute_exp3, allo_incidence_tunin
 RANDOM_SEED = 20220228
 
 now = datetime.datetime.now().strftime('%Y%m%d')
-logging.basicConfig(filename=f'out/hpc_bsc_{now}.log', level=logging.DEBUG,
+logging.basicConfig(filename=f'out/logs/hpc_bsc_{now}.log', level=logging.DEBUG,
                     format='%(asctime)s %(levelname)s %(name)s %(message)s')
 logger = logging.getLogger(__name__)
 
